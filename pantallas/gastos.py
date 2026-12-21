@@ -54,7 +54,9 @@ class Gastos:
                 vacio(
                     "otros",
                     "Nada apuntado",
-                    "Lo que apuntes este mes sale aquí, día a día.",
+                    "Lo que apuntes este mes sale aquí, día a día."
+                    if self.app.en_mes_actual
+                    else "Ese mes no apuntaste nada.",
                     boton("Apuntar un gasto", lambda _: self.app.apuntar()) if self.app.en_mes_actual else None,
                 )  # fmt: skip
             )

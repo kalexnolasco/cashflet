@@ -79,10 +79,13 @@ def dialogo(
             spacing=10,
         )
     ]
+    if isinstance(cuerpo, ft.Column) and cuerpo.scroll:
+        # La etiqueta de un campo asoma por encima de él: sin este hueco, el primero la lleva cortada.
+        cuerpo.controls.insert(0, ft.Container(height=0))
     if borrar:
         acciones.append(
             ft.Container(
-                texto("Borrar", color=C.rojo, size=15),
+                texto("Quitar", color=C.rojo, size=15),
                 on_click=fuera,
                 alignment=ft.alignment.center,
                 height=48,

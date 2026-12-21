@@ -13,7 +13,8 @@ from pantallas.comun import aviso, cabecera, campo, confirmar, dialogo, error_en
 from theme import C, tarjeta, texto, titulo
 
 VERSION = "1.1.0"
-WEB = "https://cash.kalexnolasco.com"
+#: La dirección de GitHub Pages vale siempre: con el dominio propio puesto, lleva a él.
+WEB = "https://kalexnolasco.github.io/cashflet/"
 CODIGO = "https://github.com/kalexnolasco/cashflet"
 
 
@@ -68,7 +69,12 @@ class Ajustes:
                 color=C.tinta2,
             ),
             self._grupo(
-                (ft.Icons.PUBLIC_ROUNDED, "La web", "cash.kalexnolasco.com", lambda _: self.app.page.launch_url(WEB)),
+                (
+                    ft.Icons.PUBLIC_ROUNDED,
+                    "La web",
+                    "Qué hace y cómo se instala",
+                    lambda _: self.app.page.launch_url(WEB),
+                ),
                 (
                     ft.Icons.CODE_ROUNDED,
                     "Código abierto",

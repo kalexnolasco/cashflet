@@ -143,9 +143,9 @@ class Metas:
 
         def borrar():
             confirmar(
-                self.app.page, "¿Borrar esta meta?",
+                self.app.page, "¿Quitar esta meta?",
                 f"Lo guardado ({euros(m.guardado, corto=True)}) vuelve a estar disponible en los meses en que lo apartaste.",
-                "Borrar", lambda: (self.app.datos.quitar_meta(m.id), self.app.refrescar()),
+                "Quitar", lambda: (self.app.datos.quitar_meta(m.id), self.app.refrescar()),
             )  # fmt: skip
 
         cuerpo = ft.Column([nombre, objetivo, mensual, icono.fila], spacing=12, tight=True, scroll=ft.ScrollMode.AUTO)

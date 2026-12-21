@@ -496,3 +496,18 @@ def test_los_avisos_del_movil_llegan_siempre(abrir):  # noqa: F811
 
     assert main  # el módulo carga entero
     assert sorted(asyncio.run(prueba())) == ["atrás", "girar", "volver"]
+
+
+def test_un_mes_pasado_vacio_no_te_pide_apuntar(abrir):  # noqa: F811
+    a = abrir(llena=False)
+    a.datos.ajustar("empezado", "1")
+    a.ir("gastos")
+    assert "Lo que apuntes este mes" in pantalla(a)
+    a.mover_mes(-1)
+    assert "Ese mes no apuntaste nada." in pantalla(a)
+
+
+def test_la_web_de_ajustes_no_depende_del_dominio_propio():
+    from pantallas import ajustes
+
+    assert ajustes.WEB.startswith("https://kalexnolasco.github.io/")

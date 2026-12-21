@@ -1,5 +1,11 @@
 # Cambios
 
+## Sin publicar
+
+- «La web», en Ajustes, abría una página que no era la de la app.
+- Un mes pasado sin apuntes lo dice, en vez de invitarte a apuntar.
+- Con el móvil girado, la etiqueta del primer campo de los diálogos salía cortada.
+
 ## 1.1.0 (2026-12-21)
 
 Probada a fondo, como la usaría alguien durante meses.

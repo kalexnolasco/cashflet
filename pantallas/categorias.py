@@ -88,7 +88,7 @@ class Categorias:
             def quitar():
                 d.quitar_categoria(c.id)
                 self.app.refrescar()
-                aviso(self.app.page, f"{c.nombre}, fuera.")
+                aviso(self.app.page, f"{c.nombre}: quitada.")
 
             confirmar(
                 self.app.page,
