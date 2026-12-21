@@ -1,0 +1,41 @@
+# La web (cash.kalexnolasco.com): web/generar.py la hace y GitHub Pages la sirve.
+# DNS: un registro CNAME «cash» -> kalexnolasco.github.io en el registrador del dominio.
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "bote.py", "assets/icon.png", "assets/fonts/**", "VERSION", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python3 web/generar.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/publico
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

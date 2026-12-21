@@ -1,0 +1,34 @@
+# CashFlet por dentro
+
+| Fichero | Qué es |
+|---|---|
+| `dinero.py` | Leer y escribir euros, y el teclado de «Apuntar» |
+| `meses.py` | El mes de cada uno, que puede empezar del 1 al 28 |
+| `datos.py` | SQLite: categorías, topes, fijos, metas y movimientos |
+| `cuentas.py` | Lo que queda, por día y por categoría |
+| `copia.py` | Copia JSON y hoja CSV |
+| `bote.py`, `imagen.py` | El bote en SVG (app y web) y en PNG (imagen del cierre e icono). Si cambia uno, cambia el otro |
+| `theme.py`, `iconos.py`, `pantallas/` | Lo que se ve |
+| `muestra.py` | Datos inventados para pruebas y capturas |
+| `web/generar.py` | La web, con rutas relativas |
+
+## Reglas
+
+- El dinero son **céntimos enteros**. Nunca `float`.
+- «Te queda» = lo que entra − gastado − ahorrado − fijos por llegar − ahorro por apartar. Cobrar o pagar un fijo, o guardar
+  lo previsto en una meta, no lo cambia: hay pruebas de ello.
+- Un fijo se apunta **una vez por mes**. `aplicados` lo recuerda aunque el apunte se borre o cambie el día.
+- Cambiar un tope vale desde este mes; los anteriores conservan el suyo.
+- Todo lo que escribe va dentro de `datos.escribir()`: o entra entero o no entra.
+- Los controles se crean en `build()`. Flet deja sin página a los que se retiran y su `update()` falla en silencio.
+- **Sin red**: el APK no pide `INTERNET`. No añadas nada que la necesite.
+- El id de Android es `com.kalexnolasco.cashflet` y no se cambia: con otro id, la app se instalaría al lado, vacía.
+- Un solo tema, claro. Los colores salen de `theme.C`, con el contraste comprobado en las pruebas.
+- Textos en español sencillo, con frases cortas.
+
+## Publicar
+
+1. `VERSION`, `pyproject.toml` y `VERSION` de `pantallas/ajustes.py` iguales (hay una prueba), y su entrada en `CHANGELOG.md`.
+2. `pytest`, `ruff check .`, `ruff format --check .`.
+3. APK `x86_64`, probado en el emulador con `scripts/emulador/`; después, `rm -rf build` y APK `arm64-v8a`.
+4. `gh release create vX.Y.Z CashFlet-X.Y.Z-arm64.apk`. El nombre importa: el botón de la web apunta a él.

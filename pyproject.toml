@@ -1,0 +1,56 @@
+[project]
+name = "cashflet"
+version = "1.0.0"
+description = "App de Android para saber cuánto puedes gastar: apunta en tres toques, con todo guardado solo en tu móvil. Python + Flet."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.13"
+authors = [{ name = "Alex Nolasco" }]
+# Lo que va dentro del APK. Pillow dibuja la imagen del cierre: solo valen las versiones con rueda para Android en
+# pypi.flet.dev.
+dependencies = ["flet==0.28.3", "pillow==11.1.0"]
+
+[dependency-groups]
+dev = ["flet==0.28.3", "pillow==11.1.0", "pytest>=8", "ruff>=0.7"]
+
+[project.urls]
+Homepage = "https://cash.kalexnolasco.com"
+Repository = "https://github.com/kalexnolasco/cashflet"
+
+[tool.flet]
+app.module = "main"
+product = "CashFlet"
+# Con el nombre del proyecto, el id de Android: com.kalexnolasco.cashflet. NO cambiar: Android guarda los datos por id y
+# una app con otro id se instala al lado, vacía.
+org = "com.kalexnolasco"
+# Rutas exactas, no patrones (serious_python las compara tal cual).
+app.exclude = [
+    ".venv", ".git", ".github", ".pytest_cache", ".ruff_cache", "dist", "docs", "scripts", "tests", "web", "uv.lock",
+    "__pycache__", "pantallas/__pycache__", "tests/__pycache__", "scripts/__pycache__", "web/__pycache__",
+]
+
+[tool.flet.app.startup_screen]
+show = true
+message = "Abriendo CashFlet…"
+
+[tool.flet.splash]
+color = "#F3F4F1"
+dark_color = "#F3F4F1"
+
+[tool.flet.android]
+adaptive_icon_background = "#0B7A3E"
+
+# La app no usa internet, y sin este permiso Android no la dejaría aunque quisiera.
+[tool.flet.android.permission]
+"android.permission.INTERNET" = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
