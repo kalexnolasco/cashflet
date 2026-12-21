@@ -5,6 +5,7 @@
 Probada a fondo, como la usaría alguien durante meses.
 
 - **Arreglado**: tocar dos veces seguidas una categoría apuntaba el gasto dos veces.
+- **Arreglado**: tecleando muy deprisa se perdían cifras.
 - **Arreglado**: con el móvil girado, «Apuntar» no enseñaba las categorías.
 - **Arreglado**: sacar dinero de una meta no lo devolvía a lo que puedes gastar.
 - **Arreglado**: sin ingresos apuntados decía que te habías pasado.
@@ -14,6 +15,7 @@ Probada a fondo, como la usaría alguien durante meses.
 - Si empiezas a mitad de mes, puedes decir cuánto llevas gastado.
 - En un móvil nuevo se puede restaurar la copia desde la primera pantalla.
 - Tecla de coma en los campos de dinero.
+- Texto de privacidad más exacto: la copia automática de Android puede guardar tus datos en tu cuenta de Google.
 
 ## 1.0.0 (2026-12-21)
 
