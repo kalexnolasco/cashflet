@@ -1,10 +1,14 @@
 # Cambios
 
-## Sin publicar
+## 1.2.0 (2026-12-21)
 
 - «La web», en Ajustes, abría una página que no era la de la app.
 - Un mes pasado sin apuntes lo dice, en vez de invitarte a apuntar.
 - Con el móvil girado, la etiqueta del primer campo de los diálogos salía cortada.
+- «Borrar» y «quitar» dicen siempre lo mismo que preguntan.
+- Para quien se maneja con la consola: una versión personal que se conecta con un agente en tu ordenador, para apuntar,
+  pedir informes y recibir avisos ([agente/](agente/README.md)). Se compila aparte: la app que se descarga sigue sin
+  permiso de internet.
 
 ## 1.1.0 (2026-12-21)
 

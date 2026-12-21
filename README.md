@@ -23,6 +23,11 @@ Web: [cash.kalexnolasco.com](https://cash.kalexnolasco.com) · Descarga:
 No se conecta al banco, no pide cuenta y no tiene anuncios. El APK ni siquiera pide el permiso de internet: la app
 no envía nada. Si tienes activada la copia de seguridad de Android, el móvil puede incluirla en tu cuenta de Google.
 
+## Con un agente
+
+Si te manejas con la consola, puedes compilar una versión personal que se conecta con tu ordenador. Así tu agente apunta
+gastos, te hace informes y te avisa: [agente/README.md](agente/README.md). La app de descarga no lleva nada de eso.
+
 ## Instalar
 
 Descarga el APK desde la web o desde las versiones, ábrelo y acepta instalarlo. Vale para móviles Android de 64 bits.

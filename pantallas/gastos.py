@@ -24,6 +24,7 @@ class Gastos:
         movs = d.movimientos(self.app.mes)
         cats = {c.id: c for c in d.categorias(archivadas=True)}
         metas = {m.id: m for m in d.metas()}
+        self._agente = self.app.sincro.es_del_agente() if self.app.sincro else set()
         usadas = [c for c in cats.values() if any(m.categoria_id == c.id for m in movs) or c.id == self.cat]
         if self.cat not in cats:
             self.cat = None
@@ -97,7 +98,12 @@ class Gastos:
             importe, color = euros(abs(m.cents)), C.tinta2
         sub = [
             t
-            for t in (m.nota, "Fijo" if m.fijo_id else "", "Devolución" if m.tipo == "gasto" and m.cents < 0 else "")
+            for t in (
+                m.nota,
+                "Fijo" if m.fijo_id else "",
+                "Devolución" if m.tipo == "gasto" and m.cents < 0 else "",
+                "Agente" if m.id in self._agente else "",
+            )
             if t
         ]
         return ft.Container(

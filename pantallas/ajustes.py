@@ -12,7 +12,7 @@ from meses import INICIO_MAXIMO, mes_de
 from pantallas.comun import aviso, cabecera, campo, confirmar, dialogo, error_en, escribir, hoja
 from theme import C, tarjeta, texto, titulo
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 #: La dirección de GitHub Pages vale siempre: con el dominio propio puesto, lleva a él.
 WEB = "https://kalexnolasco.github.io/cashflet/"
 CODIGO = "https://github.com/kalexnolasco/cashflet"
@@ -63,8 +63,11 @@ class Ajustes:
                 ),
                 (ft.Icons.TABLE_CHART_ROUNDED, "Hoja de cálculo", "Todos los apuntes en CSV, en Descargas", self._hoja),
             ),
+            *([self._grupo(self.app.sincro.fila())] if self.app.sincro else []),
             texto(
-                "La app no tiene permiso para usar internet: no envía nada. Guarda una copia de vez en cuando, por si pierdes el móvil.",
+                "Esta es tu versión personal: solo habla con tu ordenador, y solo si la conectas."
+                if self.app.sincro
+                else "La app no tiene permiso para usar internet: no envía nada. Guarda una copia de vez en cuando, por si pierdes el móvil.",
                 size=14,
                 color=C.tinta2,
             ),

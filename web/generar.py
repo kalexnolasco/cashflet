@@ -63,6 +63,10 @@ RESPUESTAS = (
         "No. Se descarga desde aquí y Android te pedirá permiso para instalarla. Funciona en Android 7 o más nuevo, en móviles de 64 bits.",
     ),
     ("¿Hay versión para iPhone?", "De momento, no."),
+    (
+        "¿Puede usarla mi agente de IA?",
+        "La app que se descarga, no: no usa internet. Si te manejas con la consola, en GitHub está cómo compilar tu propia versión, que se conecta solo con tu ordenador. La guía para el agente está en llms.txt.",
+    ),
 )
 
 
@@ -91,6 +95,7 @@ def pagina() -> str:
 <meta property="og:locale" content="es_ES">
 <meta name="theme-color" content="#0b7a3e">
 <link rel="icon" href="icon.png">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Guía para agentes">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -209,6 +214,7 @@ def generar(destino: Path) -> None:
     (destino / "fuentes").mkdir(parents=True)
     (destino / "index.html").write_text(pagina(), encoding="utf-8")
     shutil.copy(WEB / "estilo.css", destino)
+    shutil.copy(RAIZ / "agente" / "llms.txt", destino)
     shutil.copy(RAIZ / "assets" / "icon.png", destino)
     shutil.copytree(WEB / "capturas", destino / "capturas")
     for f in FUENTES:

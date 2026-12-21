@@ -7,6 +7,7 @@ crean en cada `build()`: Flet deja sin página a los que se reutilizan y su `upd
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 from datetime import date
 
 import flet as ft
@@ -28,6 +29,9 @@ from theme import MARCO, C, aplicar, texto
 
 flet_reconnect.apply()
 
+#: La conexión con el PC solo va en la versión personal: al APK público no se le mete `sincro.py`.
+CON_AGENTE = importlib.util.find_spec("sincro") is not None
+
 _anterior: dict[str, Datos | None] = {"datos": None}
 
 PESTANAS = (
@@ -46,6 +50,11 @@ class App:
         self.mes: meses.Mes = datos.mes(hoy())
         self._dia = hoy()
         self.volver = "mes"
+        self.sincro = None
+        if CON_AGENTE:
+            from sincro import Sincro
+
+            self.sincro = Sincro(self)
         self.pantallas = {
             "mes": Mes(self),
             "gastos": Gastos(self),
@@ -90,6 +99,8 @@ class App:
                 self.actual == "bienvenida" and self.pantallas["bienvenida"].paso not in (1, 2)
             )
         self.page.update()
+        if self.sincro:
+            self.sincro.si_hace_falta()
 
     def atras(self) -> bool:
         """Un paso atrás. False si ya no hay adónde volver."""
@@ -114,6 +125,8 @@ class App:
         self.mes = self.datos.mes(self.hoy())
 
     def al_volver(self):
+        if self.sincro:
+            self.sincro.lanzar()
         # En la bienvenida, repintar borraría lo que se está escribiendo.
         if self._cambio_de_dia() and self.actual != "bienvenida":
             self.refrescar()

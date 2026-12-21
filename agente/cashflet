@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""CashFlet desde la consola. La misma API que usa el agente, sin tener que escribir la clave.
+
+  cashflet estado
+  cashflet informe [--mes 2026-12|anterior]
+  cashflet resumen [--mes …]                               en JSON
+  cashflet movimientos [--mes …|todos] [--categoria X] [--texto X]
+  cashflet categorias
+  cashflet apuntar 12,50 "Comer fuera" [--nota …] [--fecha 2026-12-20|ayer] [--tipo gasto|devolucion|ingreso|ahorro|sacar]
+  cashflet corregir ID [--euros …] [--categoria …] [--fecha …] [--nota …]
+  cashflet borrar ID --confirmado
+  cashflet conectar                                        código para conectar el móvil
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from almacen import Almacen, carpeta  # noqa: E402
+from servidor import PUERTO, configuracion, direccion_tailscale  # noqa: E402
+
+
+def pedir(metodo: str, ruta: str, cuerpo: dict | None = None, **q):
+    donde = carpeta()
+    puerto = configuracion(donde).get("puerto", PUERTO)
+    q = {k: v for k, v in q.items() if v}
+    url = f"http://127.0.0.1:{puerto}{ruta}" + (f"?{urllib.parse.urlencode(q)}" if q else "")
+    try:
+        clave = (donde / "clave-agente").read_text().strip()
+    except FileNotFoundError:
+        sys.exit("El servicio no se ha arrancado nunca: agente/instalar.sh")
+    r = urllib.request.Request(url, method=metodo, headers={"Authorization": f"Bearer {clave}"})
+    if cuerpo is not None:
+        r.data = json.dumps(cuerpo).encode()
+        r.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(r, timeout=20) as resp:
+            t = resp.read().decode()
+            return json.loads(t) if "json" in resp.headers["Content-Type"] else t
+    except urllib.error.HTTPError as exc:
+        sys.exit(json.loads(exc.read())["error"])
+    except OSError:
+        sys.exit("El servicio no contesta: systemctl --user status cashflet-agente")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="que", required=True)
+    s.add_parser("estado")
+    s.add_parser("categorias")
+    s.add_parser("conectar")
+    for n in ("informe", "resumen"):
+        s.add_parser(n).add_argument("--mes")
+    m = s.add_parser("movimientos")
+    for o in ("--mes", "--categoria", "--texto"):
+        m.add_argument(o)
+    a = s.add_parser("apuntar")
+    a.add_argument("euros")
+    a.add_argument("en", nargs="?", help="la categoría o la meta")
+    for o in ("--nota", "--fecha", "--clave"):
+        a.add_argument(o)
+    a.add_argument("--tipo", default="gasto")
+    c = s.add_parser("corregir")
+    c.add_argument("id")
+    for o in ("--euros", "--categoria", "--fecha", "--nota"):
+        c.add_argument(o)
+    b = s.add_parser("borrar")
+    b.add_argument("id")
+    b.add_argument("--confirmado", action="store_true")
+    x = p.parse_args()
+
+    if x.que == "conectar":
+        ip = direccion_tailscale() or "(Tailscale no está activo)"
+        puerto = configuracion(carpeta()).get("puerto", PUERTO)
+        codigo = Almacen().nuevo_codigo()
+        print(f"En la app: Ajustes, «Mi agente».\nDirección: {ip}:{puerto}\nCódigo: {codigo[:4]} {codigo[4:]}  (10 minutos)")
+        return
+    if x.que in ("estado", "categorias"):
+        r = pedir("GET", f"/{x.que}")
+    elif x.que in ("informe", "resumen"):
+        r = pedir("GET", f"/{x.que}", mes=x.mes)
+    elif x.que == "movimientos":
+        r = pedir("GET", "/movimientos", mes=x.mes, categoria=x.categoria, texto=x.texto)
+    elif x.que == "apuntar":
+        donde = "meta" if x.tipo in ("ahorro", "sacar") else "categoria"
+        r = pedir("POST", "/movimientos", {
+            "euros": x.euros, "tipo": x.tipo, donde: x.en, "nota": x.nota, "fecha": x.fecha, "clave": x.clave,
+        })  # fmt: skip
+    elif x.que == "corregir":
+        nuevo = {k: v for k in ("euros", "categoria", "fecha", "nota") if (v := getattr(x, k)) is not None}
+        r = pedir("PATCH", f"/movimientos/{urllib.parse.quote(x.id)}", nuevo)
+    else:
+        r = pedir("DELETE", f"/movimientos/{urllib.parse.quote(x.id)}", confirmado="si" if x.confirmado else None)
+    print(r if isinstance(r, str) else json.dumps(r, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()
