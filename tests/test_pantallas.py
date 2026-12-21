@@ -297,7 +297,7 @@ def test_cambia_el_dia_con_la_app_abierta(abrir):
     a.reloj[0] = date(2027, 2, 2)
     a.mover_mes(-1)
     a.al_volver()
-    assert a.mes.nombre == "diciembre"  # estabas mirando otro mes: ahí te quedas
+    assert a.mes.nombre == "febrero"  # estabas mirando un mes viejo: vuelves al de ahora
 
 
 def test_guardar_y_restaurar_desde_ajustes(abrir, tmp_path, monkeypatch):

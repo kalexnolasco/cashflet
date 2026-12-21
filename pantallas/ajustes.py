@@ -12,7 +12,7 @@ from meses import INICIO_MAXIMO, mes_de
 from pantallas.comun import aviso, cabecera, campo, confirmar, dialogo, error_en, escribir, hoja
 from theme import C, tarjeta, texto, titulo
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 WEB = "https://cash.kalexnolasco.com"
 CODIGO = "https://github.com/kalexnolasco/cashflet"
 
@@ -43,7 +43,7 @@ class Ajustes:
                 ),
                 (
                     ft.Icons.EVENT_REPEAT_ROUNDED,
-                    "Cada mes",
+                    "Fijos",
                     f"{n} {'cosa que se apunta sola' if n == 1 else 'cosas que se apuntan solas'}"
                     if n
                     else "Sueldo, alquiler, luz…",
@@ -63,7 +63,7 @@ class Ajustes:
                 (ft.Icons.TABLE_CHART_ROUNDED, "Hoja de cálculo", "Todos los apuntes en CSV, en Descargas", self._hoja),
             ),
             texto(
-                "Todo se queda en este móvil: la app no tiene ni permiso para usar internet. Si lo pierdes sin copia, se pierde.",
+                "La app no tiene permiso para usar internet: no envía nada. Guarda una copia de vez en cuando, por si pierdes el móvil.",
                 size=14,
                 color=C.tinta2,
             ),
@@ -136,6 +136,8 @@ class Ajustes:
         )
 
     def _pedir_copia(self, _=None):
+        self.al_mostrar()  # también se llega desde la bienvenida
+        self.app.page.update()
         self._abrir.pick_files(dialog_title="Elige tu copia", allow_multiple=False, file_type=ft.FilePickerFileType.ANY)
 
     def _elegido(self, e: ft.FilePickerResultEvent):
@@ -157,6 +159,7 @@ class Ajustes:
             except copia.CopiaMala as exc:
                 aviso(self.app.page, str(exc), tipo="error")
                 return
+            self.app.datos.ajustar("empezado", "1")
             self.app.datos.poner_al_dia(self.app.hoy())
             self.app.volver_a_hoy()
             self.app.ir("mes")

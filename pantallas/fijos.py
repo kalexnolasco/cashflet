@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
+from datetime import date
+
 import flet as ft
 
 from datos import Fijo
 from dinero import euros
+from meses import NOMBRES, mover
 from pantallas.comun import (
     Opciones,
     aviso,
@@ -23,6 +27,15 @@ from pantallas.comun import (
 )
 from theme import C, cifra, tarjeta, texto, titulo
 
+CADA = [(1, "Cada mes"), (2, "2 meses"), (3, "3 meses"), (6, "6 meses"), (12, "Un año")]
+
+
+def cuando(f: Fijo, hoy: date) -> str:
+    """«cada año, en marzo», «cada 2 meses, el próximo en enero»."""
+    k = next(k for k in range(12) if f.toca(*mover(hoy.year, hoy.month, k)))
+    mes = NOMBRES[mover(hoy.year, hoy.month, k)[1] - 1]
+    return f"cada año, en {mes}" if f.cada == 12 else f"cada {f.cada} meses, toca en {mes}"
+
 
 class Fijos:
     def __init__(self, app):
@@ -31,7 +44,7 @@ class Fijos:
     def build(self) -> ft.Control:
         fijos = self.app.datos.fijos()
         piezas: list[ft.Control] = [
-            cabecera("Cada mes", self.app.atras),
+            cabecera("Fijos", self.app.atras),
             texto(
                 "Se apuntan solos el día que toca. Los que faltan ya están descontados de lo que te queda.",
                 color=C.tinta2,
@@ -51,14 +64,17 @@ class Fijos:
         for tipo, nombre in (("ingreso", "Entra"), ("gasto", "Sale")):
             suyos = [f for f in fijos if f.tipo == tipo]
             if suyos:
-                total = euros(sum(f.cents for f in suyos), corto=True)
+                # Lo de cada año o cada dos meses, repartido.
+                total = euros(sum(f.cents // f.cada for f in suyos), corto=True) + " al mes"
                 out.append(ft.Row([titulo(nombre, size=18, expand=True), cifra(total, size=14)]))
                 out += [self._fila(f) for f in suyos]
         return out
 
     def _fila(self, f: Fijo) -> ft.Control:
         c = self.app.datos.categoria(f.categoria_id)
-        sub = f"Día {f.dia}" + (f" · {c.nombre}" if c else "")
+        sub = " · ".join(
+            [f"Día {f.dia}", *([cuando(f, self.app.hoy())] if f.cada > 1 else []), *([c.nombre] if c else [])]
+        )
         return tarjeta(
             ft.Row(
                 [
@@ -92,6 +108,30 @@ class Fijos:
         dia = campo("Día del mes", str(f.dia) if f else "1", numero=True, max_length=2)
         cat = Opciones([(c.id, c.nombre) for c in cats], f.categoria_id if f else (cats[0].id if cats else None))
 
+        proxima = ft.Container(visible=False)
+        meses_op: list[Opciones | None] = [None]
+
+        def pintar_proxima(cada: int):
+            h = self.app.hoy()
+            if cada == 1:
+                meses_op[0], proxima.visible = None, False
+            else:
+                ops = []
+                for k in range(cada):
+                    a, m = mover(h.year, h.month, k)
+                    ops.append(((a * 12 + m - 1) % cada, NOMBRES[m - 1].capitalize()))
+                actual = f.fase % cada if f and f.cada == cada else ops[0][0]
+                meses_op[0] = Opciones(ops, actual)
+                proxima.content = ft.Column(
+                    [texto("¿Qué mes toca?", size=14, color=C.gris), meses_op[0].fila], spacing=8, tight=True
+                )
+                proxima.visible = True
+            with contextlib.suppress(Exception):
+                proxima.update()
+
+        cada = Opciones(CADA, f.cada if f else 1, pintar_proxima)
+        pintar_proxima(cada.valor)
+
         def si():
             n = leer_nombre(nombre)
             vale, cents = leer_euros(cuanto)
@@ -101,7 +141,17 @@ class Fijos:
             if not (n and vale and bien):
                 return False
             hoy = self.app.hoy()
-            d.guardar_fijo(tipo, n, cents, int(v), cat.valor if gasto else None, hoy, f.id if f else None)
+            d.guardar_fijo(
+                tipo,
+                n,
+                cents,
+                int(v),
+                cat.valor if gasto else None,
+                hoy,
+                f.id if f else None,
+                cada=cada.valor,
+                fase=meses_op[0].valor if meses_op[0] else 0,
+            )
             d.poner_al_dia(hoy)
             self.app.refrescar()
 
@@ -111,7 +161,14 @@ class Fijos:
                 lambda: (d.quitar_fijo(f.id), self.app.refrescar()),
             )  # fmt: skip
 
-        cuerpo: list[ft.Control] = [nombre, cuanto, dia]
+        cuerpo: list[ft.Control] = [
+            nombre,
+            cuanto,
+            dia,
+            texto("¿Cada cuánto?", size=14, color=C.gris),
+            cada.fila,
+            proxima,
+        ]
         if gasto:
             cuerpo += [texto("Categoría", size=14, color=C.gris), cat.fila]
         if f:

@@ -13,6 +13,7 @@ import flet as ft
 
 import flet_reconnect
 import meses
+import turno
 from datos import Datos, Movimiento
 from pantallas.ajustes import Ajustes
 from pantallas.apuntar import Apuntar
@@ -62,6 +63,7 @@ class App:
 
     # ── navegación ──
     def ir(self, nombre: str):
+        self._cambio_de_dia()  # la app puede seguir abierta pasada la medianoche
         if nombre == "gastos" and self.actual != "gastos":
             self.pantallas["gastos"].cat = None
         self.actual = nombre
@@ -112,15 +114,26 @@ class App:
         self.mes = self.datos.mes(self.hoy())
 
     def al_volver(self):
+        # En la bienvenida, repintar borraría lo que se está escribiendo.
+        if self._cambio_de_dia() and self.actual != "bienvenida":
+            self.refrescar()
+
+    def al_girar(self, _=None):
+        if self.actual == "apuntar":
+            self.refrescar()
+
+    def _cambio_de_dia(self) -> bool:
         """La app vuelve a primer plano: si ha cambiado el día, llegan los fijos y quizá el mes nuevo."""
         if self.hoy() != self._dia:
-            era_el_actual = self.mes.contiene(self._dia)
+            ayer = self._dia
             self._dia = self.hoy()
             self.datos.poner_al_dia(self._dia)
-            if era_el_actual:
-                self.volver_a_hoy()
-            if self.actual != "apuntar":
-                self.refrescar()
+            self.volver_a_hoy()  # otro día, el mes de ahora: uno viejo se confundiría con este
+            ap = self.pantallas["apuntar"]
+            if ap.mov is None and ap.fecha == ayer:
+                ap.fecha = self._dia
+            return True
+        return False
 
     # ── apuntar ──
     def apuntar(self, tipo: str = "gasto"):
@@ -209,6 +222,7 @@ def main(page: ft.Page):
     )
     page.window.width, page.window.height = 420, 880
     aplicar(page)
+    turno.en_fila(page)
 
     datos = Datos()
     viejo, _anterior["datos"] = _anterior["datos"], datos
@@ -224,6 +238,7 @@ def main(page: ft.Page):
 
     page.on_app_lifecycle_state_change = al_cambiar_estado
 
+    page.on_resized = app.al_girar
     vista = page.views[0]
 
     def al_pulsar_atras(_):

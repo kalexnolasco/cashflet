@@ -1,5 +1,20 @@
 # Cambios
 
+## 1.1.0 (2026-12-21)
+
+Probada a fondo, como la usaría alguien durante meses.
+
+- **Arreglado**: tocar dos veces seguidas una categoría apuntaba el gasto dos veces.
+- **Arreglado**: con el móvil girado, «Apuntar» no enseñaba las categorías.
+- **Arreglado**: sacar dinero de una meta no lo devolvía a lo que puedes gastar.
+- **Arreglado**: sin ingresos apuntados decía que te habías pasado.
+- **Arreglado**: si el móvil tuvo la fecha adelantada, se quedaban apuntados los gastos fijos de ese futuro.
+- **Me devuelven**: un Bizum o una devolución de una tienda resta en su categoría.
+- **Fijos cada 2, 3 o 6 meses o una vez al año**: el agua, el seguro, una paga extra.
+- Si empiezas a mitad de mes, puedes decir cuánto llevas gastado.
+- En un móvil nuevo se puede restaurar la copia desde la primera pantalla.
+- Tecla de coma en los campos de dinero.
+
 ## 1.0.0 (2026-12-21)
 
 La primera versión.

@@ -18,6 +18,7 @@ from pantallas.comun import (
     confirmar,
     dialogo,
     dibujo,
+    error_en,
     hoja,
     leer_euros,
     leer_nombre,
@@ -70,6 +71,9 @@ class Categorias:
             n = leer_nombre(nombre)
             vale, cents = leer_euros(tope, vacio_vale=True)
             if not (n and vale):
+                return False
+            if any(x.nombre.lower() == n.lower() and (c is None or x.id != c.id) for x in d.categorias()):
+                error_en(nombre, "Ya tienes una con ese nombre")
                 return False
             cid = d.guardar_categoria(n, icono.clave, cents, hoy, c.id if c else None)
             if al_crear:

@@ -6,6 +6,7 @@ import flet as ft
 
 from bote import en_base64
 from iconos import SUGERIDAS
+from meses import corta
 from pantallas.comun import (
     aviso,
     boton,
@@ -27,6 +28,7 @@ class Bienvenida:
         self.dia = "1"
         self.marcadas = {n for n, _, si in SUGERIDAS if si}
         self.topes: dict[str, str] = {}
+        self.ya = ""
 
     def build(self) -> ft.Control:
         return (self._hola, self._entra, self._sale, self._fijos)[self.paso]()
@@ -52,12 +54,13 @@ class Bienvenida:
     def _hola(self) -> ft.Control:
         return self._pagina(
             [
-                ft.Container(ft.Image(src_base64=en_base64(0.72), width=190, height=222), alignment=ft.alignment.center, padding=ft.padding.only(top=24)),
+                ft.Container(ft.Image(src_base64=en_base64(0.72), width=150, height=175), alignment=ft.alignment.center, padding=ft.padding.only(top=12)),
                 titulo("¿Cuánto te queda este mes?", size=32),
                 texto("CashFlet te lo dice de un vistazo. Apuntas un gasto en tres toques y el bote baja.", size=17, color=C.tinta2),
-                texto("Sin cuenta, sin anuncios y sin internet. Todo se queda en este móvil.", size=17, color=C.tinta2),
+                texto("Sin cuenta, sin anuncios y sin internet. No envía nada a nadie.", size=17, color=C.tinta2),
             ],
             boton("Empezar", lambda _: self._ir(1)),
+            boton("Ya tengo una copia", self.app.pantallas["ajustes"]._pedir_copia, tipo="hueco"),
         )  # fmt: skip
 
     def _entra(self) -> ft.Control:
@@ -126,7 +129,7 @@ class Bienvenida:
                 )
             ]
             if si:
-                campos[nombre] = campo_euros("Tope", None, width=124, dense=True)
+                campos[nombre] = campo_euros("Tope", None, coma=False, width=124, dense=True)
                 campos[nombre].value = self.topes.get(nombre, "")
                 fila.append(campos[nombre])
             filas.append(ft.Row(fila, spacing=8))
@@ -169,12 +172,32 @@ class Bienvenida:
 
     def _fijos(self) -> ft.Control:
         fijos = self.app.pantallas["fijos"]
+        ya = campo_euros("Sin contar lo fijo (opcional)", None)
+        ya.value = self.ya
+        ya.on_change = lambda _: setattr(self, "ya", ya.value or "")
+
+        def listo(_):
+            vale, cents = leer_euros(ya, vacio_vale=True)
+            if not vale:
+                return
+            if cents:
+                d, hoy = self.app.datos, self.app.hoy()
+                with d.escribir():
+                    cid = d.guardar_categoria("Antes de empezar", "otros", None, hoy)
+                    d.apuntar("gasto", cents, hoy, categoria_id=cid)
+                    d.quitar_categoria(cid)  # con un gasto dentro se archiva: solo se ve este mes
+            self.ya = ""
+            self.app.ir("mes")
+
         return self._pagina(
             [
                 titulo("¿Qué se paga cada mes?", size=28),
                 texto("Alquiler, luz, gimnasio… Se apuntan solos y se descuentan desde el primer día.", color=C.tinta2),
                 *fijos.lista([f for f in self.app.datos.fijos() if f.tipo == "gasto"]),
                 boton("Añadir un gasto fijo", lambda _: fijos.formulario("gasto"), icono=ft.Icons.ADD, tipo="hueco"),
+                titulo("¿Cuánto llevas gastado este mes?", size=20),
+                texto(f"Desde el {corta(self.app.mes.ini)}. Más o menos, para empezar bien la cuenta.", color=C.tinta2),
+                ya,
             ],
-            boton("Listo", lambda _: self.app.ir("mes")),
+            boton("Listo", listo),
         )

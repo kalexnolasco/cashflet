@@ -43,11 +43,19 @@ RESPUESTAS = (
     ("¿Se conecta a mi banco?", "No. Los gastos los apuntas tú. Así no hay que dar ninguna clave a nadie."),
     (
         "¿Dónde están mis datos?",
-        "Solo en tu móvil. La app no tiene ni permiso para usar internet, así que no puede mandar nada a ningún sitio.",
+        "En tu móvil. La app no tiene permiso para usar internet, así que no puede mandar nada. Si tienes activada la copia de seguridad de Android, el propio móvil puede incluir la app en tu cuenta de Google.",
     ),
     (
         "¿Y si cambio de móvil?",
-        "En Ajustes, «Guardar copia» deja un archivo en Descargas. En el móvil nuevo, «Restaurar copia».",
+        "En Ajustes, «Guardar copia» deja un archivo en Descargas. En el móvil nuevo, «Ya tengo una copia», en la primera pantalla.",
+    ),
+    (
+        "¿Y si me hacen un Bizum?",
+        "Con «Me devuelven», lo que te pagan resta del gasto: si pusiste tú la cena de todos, solo cuenta tu parte.",
+    ),
+    (
+        "¿Y lo que se paga una vez al año?",
+        "El seguro, el agua cada dos meses o una paga extra se ponen como fijos y salen solo cuando toca.",
     ),
     ("Cobro el día 28", "Pon que tu mes empieza el 28 y todo irá de nómina a nómina."),
     (

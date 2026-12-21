@@ -14,6 +14,7 @@ from meses import larga
 from pantallas.comun import Opciones, aviso, boton, campo, confirmar, dialogo, dibujo, pildora
 from theme import MARCO, RADIO, C, boton_icono, cifra, texto, titulo
 
+TIPOS = [("gasto", "Gasto"), ("ingreso", "Ingreso"), ("devolucion", "Me devuelven")]
 TECLAS = ("123", "456", "789", ",0⌫")
 
 
@@ -28,7 +29,8 @@ class Apuntar:
         self.fecha: date = self.app.hoy()
 
     def editar(self, m: Movimiento) -> None:
-        self.mov, self.tipo, self.escrito = m, m.tipo, dinero.editable(m.cents)
+        self.mov, self.escrito = m, dinero.editable(abs(m.cents))
+        self.tipo = "devolucion" if m.tipo == "gasto" and m.cents < 0 else m.tipo
         self.nota, self.cat, self.fecha = m.nota, m.categoria_id, m.fecha
 
     # ── pintar ──
@@ -36,11 +38,11 @@ class Apuntar:
         self._cifra = cifra("", size=44, font_family="Titulo", text_align=ft.TextAlign.CENTER)
         self._poner_cifra()
         if self.mov:
-            cab: ft.Control = titulo("Corregir", size=24, expand=True)
-        else:
-            cab = ft.Container(
-                Opciones([("gasto", "Gasto"), ("ingreso", "Ingreso")], self.tipo, self._cambiar_tipo).fila, expand=True
+            cab: ft.Control = titulo(
+                "Corregir devolución" if self.tipo == "devolucion" else "Corregir", size=24, expand=True
             )
+        else:
+            cab = ft.Container(Opciones(TIPOS, self.tipo, self._cambiar_tipo).fila, expand=True)
         arriba: list[ft.Control] = [boton_icono(ft.Icons.CLOSE, lambda _: self.app.atras(), ayuda="Cerrar"), cab]
         if self.mov:
             arriba.append(boton_icono(ft.Icons.DELETE_OUTLINE, self._borrar, ayuda="Borrar"))
@@ -52,11 +54,27 @@ class Apuntar:
             spacing=8,
             tight=True,
         )
-        abajo: list[ft.Control] = [self._teclado()]
+        girado = (self.app.page.width or 0) > (self.app.page.height or 1)
+        abajo: list[ft.Control] = [self._teclado(38 if girado else 50)]
         if self.mov:
             abajo.insert(0, boton("Guardar", lambda _: self._guardar()))
         elif self.tipo == "ingreso":
             abajo.insert(0, boton("Apuntar ingreso", lambda _: self._guardar()))
+        if girado:  # tumbado no cabe uno encima del otro: el teclado, a un lado
+            return ft.Row(
+                [
+                    ft.Column([ft.Row(arriba, spacing=12), ft.Container(self._categorias(), expand=True)], expand=3),
+                    ft.Column(
+                        [ft.Container(self._cifra, alignment=ft.alignment.center), detalles, *abajo],
+                        spacing=6,
+                        expand=2,
+                        scroll=ft.ScrollMode.AUTO,
+                    ),
+                ],
+                spacing=16,
+                expand=True,
+                vertical_alignment=ft.CrossAxisAlignment.START,
+            )
         return ft.Column(
             [
                 ft.Row(arriba, spacing=12),
@@ -87,7 +105,7 @@ class Apuntar:
             return ft.Column(
                 [
                     texto(
-                        "¿Lo cobras todos los meses? Ponlo en Ajustes, en «Cada mes», y se apunta solo.",
+                        "¿Lo cobras todos los meses? Ponlo en Ajustes, en «Fijos», y se apunta solo.",
                         color=C.tinta2,
                         text_align=ft.TextAlign.CENTER,
                     )
@@ -142,13 +160,13 @@ class Apuntar:
         )
         return ft.GridView(celdas, runs_count=4, spacing=8, run_spacing=8, child_aspect_ratio=1.0, expand=True)
 
-    def _teclado(self) -> ft.Control:
+    def _teclado(self, alto: int = 50) -> ft.Control:
         def tecla(t: str) -> ft.Control:
             cara = ft.Icon(ft.Icons.BACKSPACE_OUTLINED, size=24, color=C.tinta) if t == "⌫" else titulo(t, size=24)
             return ft.Container(
                 cara,
                 expand=True,
-                height=50,
+                height=alto,
                 bgcolor=C.blanco if t.isdigit() else C.hundido,
                 border=ft.border.all(1.5, C.tinta),
                 border_radius=RADIO,
@@ -192,13 +210,17 @@ class Apuntar:
             aviso(self.app.page, "Primero, la cantidad.", tipo="info")
             return False
         datos = self.app.datos
-        cat = self.cat if self.tipo == "gasto" else None
+        cat = None if self.tipo == "ingreso" else self.cat
+        if self.tipo == "devolucion":
+            cents = -cents
         if self.mov:
             datos.corregir(self.mov.id, cents, self.fecha, cat, self.nota)
             self.app.volver_de_apuntar(self.fecha)
             aviso(self.app.page, "Corregido.")
             return True
-        mid = datos.apuntar(self.tipo, cents, self.fecha, categoria_id=cat, nota=self.nota)
+        mid = datos.apuntar(
+            "ingreso" if self.tipo == "ingreso" else "gasto", cents, self.fecha, categoria_id=cat, nota=self.nota
+        )
 
         def deshacer():
             datos.borrar(mid)
@@ -215,7 +237,8 @@ class Apuntar:
             return f"Ingreso de {dinero.euros(cents, corto=True)} apuntado."
         r = resumir(self.app.datos, self.app.datos.mes(self.fecha), self.app.hoy())
         x = next(x for x in r.lineas if x.categoria.id == cat)
-        base = f"{dinero.euros(cents, corto=True)} en {x.categoria.nombre}."
+        cuanto = dinero.euros(abs(cents), corto=True)
+        base = f"{cuanto} en {x.categoria.nombre}." if cents > 0 else f"{cuanto} de vuelta en {x.categoria.nombre}."
         if x.queda is None:
             return base
         if x.queda < 0:
@@ -242,7 +265,7 @@ class Apuntar:
             ft.DatePicker(
                 value=datetime(self.fecha.year, self.fecha.month, self.fecha.day),
                 first_date=datetime(hoy.year - 5, 1, 1),
-                # Lo que aún no ha pasado va en «Cada mes», no aquí.
+                # Lo que aún no ha pasado va en «Fijos», no aquí.
                 last_date=datetime(hoy.year, hoy.month, hoy.day),
                 help_text="¿Qué día fue?",
                 cancel_text="Cancelar",

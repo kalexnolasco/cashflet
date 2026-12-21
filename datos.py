@@ -12,7 +12,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from meses import Mes, dia_en, mes_de, mover
@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS topes (
 CREATE TABLE IF NOT EXISTS fijos (
     id INTEGER PRIMARY KEY, tipo TEXT NOT NULL CHECK (tipo IN ('gasto','ingreso')), nombre TEXT NOT NULL,
     cents INTEGER NOT NULL CHECK (cents > 0), dia INTEGER NOT NULL CHECK (dia BETWEEN 1 AND 31),
-    categoria_id INTEGER REFERENCES categorias(id), desde TEXT NOT NULL);
+    categoria_id INTEGER REFERENCES categorias(id), desde TEXT NOT NULL,
+    cada INTEGER NOT NULL DEFAULT 1, fase INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS metas (
     id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, icono TEXT NOT NULL,
     objetivo INTEGER NOT NULL CHECK (objetivo > 0), mensual INTEGER NOT NULL DEFAULT 0);
@@ -63,6 +64,11 @@ class Fijo:
     dia: int
     categoria_id: int | None
     desde: date
+    cada: int = 1  # meses entre uno y otro: 1, 2, 3, 6 o 12
+    fase: int = 0  # en qué meses toca, si no son todos
+
+    def toca(self, anio: int, mes: int) -> bool:
+        return (anio * 12 + mes - 1 - self.fase) % self.cada == 0
 
 
 @dataclass(frozen=True)
@@ -104,6 +110,11 @@ class Datos:
         self._con.row_factory = sqlite3.Row
         self._con.execute("PRAGMA foreign_keys = ON")
         self._con.executescript(ESQUEMA)
+        # Las bases de la 1.0.0 no tienen estas dos columnas.
+        hay = {f["name"] for f in self._con.execute("PRAGMA table_info(fijos)")}
+        for col, defecto in (("cada", 1), ("fase", 0)):
+            if col not in hay:
+                self._con.execute(f"ALTER TABLE fijos ADD COLUMN {col} INTEGER NOT NULL DEFAULT {defecto}")
 
     @contextlib.contextmanager
     def escribir(self) -> Iterator[sqlite3.Connection]:
@@ -226,7 +237,8 @@ class Datos:
         fijo_id: int | None = None,
         nota: str = "",
     ) -> int:
-        if cents == 0 or (cents < 0 and tipo != "ahorro"):
+        # En negativo: una devolución de un gasto, o dinero que sale de una meta.
+        if cents == 0 or (cents < 0 and tipo == "ingreso"):
             raise ValueError("La cantidad tiene que ser mayor que cero")
         with self.escribir() as c:
             return c.execute(
@@ -236,7 +248,7 @@ class Datos:
             ).lastrowid
 
     def corregir(self, mid: int, cents: int, fecha: date, categoria_id: int | None, nota: str) -> None:
-        if cents <= 0:
+        if cents == 0:
             raise ValueError("La cantidad tiene que ser mayor que cero")
         with self.escribir() as c:
             c.execute(
@@ -259,33 +271,37 @@ class Datos:
                 f["dia"],
                 f["categoria_id"],
                 date.fromisoformat(f["desde"]),
+                max(1, f["cada"]),
+                f["fase"],
             )  # fmt: skip
             for f in self.leer("SELECT * FROM fijos ORDER BY tipo DESC, dia, id")
         ]
 
     def guardar_fijo(
         self, tipo: str, nombre: str, cents: int, dia: int, categoria_id: int | None, hoy: date,
-        fid: int | None = None,
+        fid: int | None = None, *, cada: int = 1, fase: int = 0,
     ) -> int:  # fmt: skip
+        fase %= cada
         with self.escribir() as c:
             if fid is None:
                 # Cuenta desde el principio de este mes: el alquiler del día 1 también es de este mes.
                 fid = c.execute(
-                    "INSERT INTO fijos (tipo, nombre, cents, dia, categoria_id, desde) VALUES (?, ?, ?, ?, ?, ?)",
-                    (tipo, nombre, cents, dia, categoria_id, self.mes(hoy).clave),
+                    "INSERT INTO fijos (tipo, nombre, cents, dia, categoria_id, desde, cada, fase)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (tipo, nombre, cents, dia, categoria_id, self.mes(hoy).clave, cada, fase),
                 ).lastrowid
             else:
                 viejo = next(f for f in self.fijos() if f.id == fid)
-                if dia != viejo.dia:
+                if (dia, cada, fase) != (viejo.dia, viejo.cada, viejo.fase):
                     self._mover_dia(c, viejo, dia, self.mes(hoy))
                 c.execute(
-                    "UPDATE fijos SET nombre = ?, cents = ?, dia = ?, categoria_id = ? WHERE id = ?",
-                    (nombre, cents, dia, categoria_id, fid),
+                    "UPDATE fijos SET nombre = ?, cents = ?, dia = ?, categoria_id = ?, cada = ?, fase = ? WHERE id = ?",
+                    (nombre, cents, dia, categoria_id, cada, fase, fid),
                 )
         return fid
 
     def _mover_dia(self, c: sqlite3.Connection, f: Fijo, dia: int, mes: Mes) -> None:
-        """Con el día nuevo no puede cobrarse otra vez un mes pasado, ni este si ya se cobró."""
+        """Con las fechas nuevas no puede cobrarse un mes pasado, ni este otra vez si ya se cobró."""
         dados = []
         anio, m = f.desde.year, f.desde.month
         while (d := dia_en(anio, m, dia)) < mes.ini:
@@ -307,11 +323,13 @@ class Datos:
         """Apunta los fijos cuyo día ya llegó. Cada uno una sola vez por mes, aunque luego se borre o se corrija."""
         n = 0
         with self.escribir() as c:
+            self._deshacer_futuro(c, hoy)
             for f in self.fijos():
                 anio, mes = f.desde.year, f.desde.month
                 while (d := dia_en(anio, mes, f.dia)) <= hoy:
                     if (
                         d >= f.desde
+                        and f.toca(anio, mes)
                         and c.execute("INSERT OR IGNORE INTO aplicados VALUES (?, ?)", (f.id, d.isoformat())).rowcount
                     ):
                         self.apuntar(f.tipo, f.cents, d, categoria_id=f.categoria_id, fijo_id=f.id, nota=f.nombre)
@@ -319,13 +337,25 @@ class Datos:
                     anio, mes = mover(anio, mes, 1)
         return n
 
+    def _deshacer_futuro(self, c: sqlite3.Connection, hoy: date) -> None:
+        """Si el móvil tuvo la fecha adelantada, los fijos de ese futuro se quitan: ya llegarán en su día.
+
+        Un día de margen, por los viajes con cambio de hora.
+        """
+        limite = (hoy + timedelta(days=1)).isoformat()
+        for f in self.leer(
+            "SELECT id, fijo_id, fecha FROM movimientos WHERE fijo_id IS NOT NULL AND fecha > ?", limite
+        ):
+            c.execute("DELETE FROM movimientos WHERE id = ?", (f["id"],))
+            c.execute("DELETE FROM aplicados WHERE fijo_id = ? AND fecha = ?", (f["fijo_id"], f["fecha"]))
+
     def pendientes(self, mes: Mes) -> list[tuple[date, Fijo]]:
         """Los fijos que aún no han llegado en ese mes, por fecha."""
         hechos = {(f["fijo_id"], f["fecha"]) for f in self.leer("SELECT * FROM aplicados")}
         out = []
         for f in self.fijos():
             d = ocurre(f.dia, mes)
-            if d >= f.desde and (f.id, d.isoformat()) not in hechos:
+            if d >= f.desde and f.toca(d.year, d.month) and (f.id, d.isoformat()) not in hechos:
                 out.append((d, f))
         return sorted(out, key=lambda x: (x[0], x[1].id))
 

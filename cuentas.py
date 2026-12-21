@@ -31,7 +31,7 @@ class Linea:
         """Cuánto de la barra se llena, de 0 a 1."""
         if not self.tope:
             return 1.0 if self.gastado else 0.0
-        return min(1.0, self.gastado / self.tope)
+        return max(0.0, min(1.0, self.gastado / self.tope))
 
     @property
     def estado(self) -> str:
@@ -87,6 +87,8 @@ class Resumen:
 
     @property
     def estado(self) -> str:
+        if self.entra <= 0:  # sin ingresos no hay con qué comparar
+            return BIEN
         if self.queda < 0:
             return PASADO
         # A mitad de mes con medio bote vas bien: se compara con los días que faltan.
@@ -106,9 +108,10 @@ def ahorro_pendiente(metas: list[Meta], aportado: dict[int, int]) -> int:
 
 
 def aportado_en(datos: Datos, mes: Mes) -> dict[int, int]:
+    """Lo guardado este mes en cada meta. Lo que se saca no cuenta: si no, volvería a apartarse solo."""
     out: dict[int, int] = {}
     for m in datos.movimientos(mes):
-        if m.tipo == "ahorro" and m.meta_id is not None:
+        if m.tipo == "ahorro" and m.meta_id is not None and m.cents > 0:
             out[m.meta_id] = out.get(m.meta_id, 0) + m.cents
     return out
 
@@ -159,6 +162,8 @@ def frase(r: Resumen) -> str:
     from dinero import euros
     from meses import corta
 
+    if r.entra <= 0 and r.cerrado:
+        return "Ese mes no apuntaste ningún ingreso."
     if r.entra <= 0:
         return "Apunta cuánto entra al mes y te digo cuánto puedes gastar."
     if r.cerrado:

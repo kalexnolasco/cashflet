@@ -43,8 +43,15 @@ class Mes:
         return hoja(*piezas)
 
     def _bote(self, r: Resumen) -> ft.Control:
-        mal = r.queda < 0
-        etiqueta = ("Te pasaste" if mal else "Sobró") if r.cerrado else "Te has pasado" if mal else "Te queda"
+        sin = r.entra <= 0
+        mal = r.queda < 0 and not sin
+        cuanto = r.gastos if sin else abs(r.queda)
+        if sin:
+            etiqueta = "Llevas gastado" if not r.cerrado else "Gastaste"
+        elif r.cerrado:
+            etiqueta = "Te pasaste" if mal else "Sobró"
+        else:
+            etiqueta = "Te has pasado" if mal else "Te queda"
         return tarjeta(
             ft.Column(
                 [
@@ -54,12 +61,16 @@ class Mes:
                                 [
                                     texto(etiqueta, size=16, color=C.tinta2),
                                     cifra(
-                                        euros(abs(r.queda)),
-                                        size=30 if abs(r.queda) < 1_000_000 else 24,
+                                        euros(cuanto),
+                                        size=30 if abs(cuanto) < 1_000_000 else 24,
                                         color=C.rojo if mal else C.tinta,
                                         font_family="Titulo",
                                     ),
-                                    texto(f"de {euros(r.entra, corto=True)}", size=14, color=C.tinta2),
+                                    *(
+                                        []
+                                        if sin
+                                        else [texto(f"de {euros(r.entra, corto=True)}", size=14, color=C.tinta2)]
+                                    ),
                                 ],
                                 spacing=0,
                                 expand=True,

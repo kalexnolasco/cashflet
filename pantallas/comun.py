@@ -54,13 +54,21 @@ def dialogo(
 ) -> ft.AlertDialog:
     """Un diálogo de la casa. Si `al_si` devuelve False, no se cierra (hay algo que corregir)."""
 
+    hecho = [False]  # un doble toque en «Guardar» no puede guardar dos veces
+
     def aceptar(_):
-        if al_si() is not False:
-            page.close(dlg)
+        if not hecho[0]:
+            hecho[0] = True
+            if al_si() is False:
+                hecho[0] = False
+            else:
+                page.close(dlg)
 
     def fuera(_):
-        page.close(dlg)
-        borrar()
+        if not hecho[0]:
+            hecho[0] = True
+            page.close(dlg)
+            borrar()
 
     acciones: list[ft.Control] = [
         ft.Row(
@@ -118,8 +126,33 @@ def campo(etiqueta: str, valor: str = "", *, numero: bool = False, **kw) -> ft.T
     )
 
 
-def campo_euros(etiqueta: str, cents: int | None = None, **kw) -> ft.TextField:
-    return campo(etiqueta, dinero.editable(cents), numero=True, suffix_text="€", **kw)
+def campo_euros(etiqueta: str, cents: int | None = None, *, coma: bool = True, **kw) -> ft.TextField:
+    """Un campo de dinero. Lleva su propia tecla de coma: hay teclados de Android que en los números no la ponen."""
+
+    def poner_coma(_):
+        if "," not in (c.value or ""):
+            c.value = (c.value or "0") + ","
+            c.update()
+
+    c = campo(etiqueta, dinero.editable(cents), numero=True, suffix_text="€", **kw)
+    if coma:
+        c.suffix_icon = ft.Container(
+            ft.Container(
+                titulo(",", size=20),
+                width=36,
+                height=36,
+                bgcolor=C.hundido,
+                border=ft.border.all(1, C.borde),
+                border_radius=8,
+                alignment=ft.alignment.center,
+            ),
+            width=48,
+            height=48,
+            alignment=ft.alignment.center,
+            on_click=poner_coma,
+            tooltip="Poner la coma",
+        )
+    return c
 
 
 def error_en(c: ft.TextField, mensaje: str | None) -> None:

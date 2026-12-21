@@ -85,7 +85,7 @@ class Gastos:
         if m.tipo == "gasto":
             c = cats.get(m.categoria_id)
             nombre, icono = (c.nombre, c.icono) if c else ("Sin categoría", "otros")
-            importe, color = euros(m.cents), C.tinta
+            importe, color = (euros(m.cents), C.tinta) if m.cents > 0 else ("+" + euros(-m.cents), C.verde)
         elif m.tipo == "ingreso":
             nombre, icono, importe, color = "Ingreso", "deudas", "+" + euros(m.cents), C.verde
         else:
@@ -93,7 +93,11 @@ class Gastos:
             nombre, icono = (meta.nombre, meta.icono) if meta else ("Meta", "ahorro")
             nombre = ("Guardado: " if m.cents > 0 else "Sacado de ") + nombre
             importe, color = euros(abs(m.cents)), C.tinta2
-        sub = [t for t in (m.nota, "Cada mes" if m.fijo_id else "") if t]
+        sub = [
+            t
+            for t in (m.nota, "Fijo" if m.fijo_id else "", "Devolución" if m.tipo == "gasto" and m.cents < 0 else "")
+            if t
+        ]
         return ft.Container(
             ft.Row(
                 [

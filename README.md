@@ -13,14 +13,15 @@ Web: [cash.kalexnolasco.com](https://cash.kalexnolasco.com) · Descarga:
 - **Este mes**: lo que queda de verdad, con los gastos fijos que aún no han llegado y el ahorro ya descontados.
 - **Apuntar en tres toques**: cantidad, categoría y listo.
 - **Topes por categoría**: verde, amarillo cerca del tope, rojo si te pasas.
-- **Cada mes**: el sueldo, el alquiler o la luz se apuntan solos el día que toca.
+- **Fijos**: el sueldo, el alquiler o el seguro anual se apuntan solos el día que toca.
+- **Me devuelven**: un Bizum o una devolución resta en su categoría.
 - **Metas**: guardar un poco al mes para algo.
 - **Cierre de mes**: una imagen para compartir, con cantidades o solo con porcentajes.
 - **Tu mes empieza cuando cobras**, si quieres.
 - **Copia de seguridad** en un archivo, y todos los apuntes en CSV.
 
-No se conecta al banco, no pide cuenta y no tiene anuncios. El APK ni siquiera pide el permiso de internet: los datos se
-quedan en el móvil.
+No se conecta al banco, no pide cuenta y no tiene anuncios. El APK ni siquiera pide el permiso de internet: la app
+no envía nada. Si tienes activada la copia de seguridad de Android, el móvil puede incluirla en tu cuenta de Google.
 
 ## Instalar
 

@@ -1,6 +1,6 @@
 [project]
 name = "cashflet"
-version = "1.0.0"
+version = "1.1.0"
 description = "App de Android para saber cuánto puedes gastar: apunta en tres toques, con todo guardado solo en tu móvil. Python + Flet."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -23,6 +23,8 @@ product = "CashFlet"
 # Con el nombre del proyecto, el id de Android: com.kalexnolasco.cashflet. NO cambiar: Android guarda los datos por id y
 # una app con otro id se instala al lado, vacía.
 org = "com.kalexnolasco"
+# Sube en cada versión: Android no deja instalar una anterior encima.
+build_number = 2
 # Rutas exactas, no patrones (serious_python las compara tal cual).
 app.exclude = [
     ".venv", ".git", ".github", ".pytest_cache", ".ruff_cache", "dist", "docs", "scripts", "tests", "web", "uv.lock",

@@ -11,7 +11,7 @@ from bote import en_base64
 from cuentas import Linea, Resumen, comparar, resumir
 from dinero import euros
 from pantallas.comun import COLOR, Opciones, boton, cabecera, dibujo, escribir, hoja
-from textos_cierre import dicho
+from textos_cierre import dicho, gastadas
 from theme import C, barra, cifra, tarjeta, texto, titulo
 
 
@@ -41,7 +41,8 @@ class Cierre:
         escribir(self.app.page, nombre, imagen.cierre(r, con_cantidades=self.ver), "la imagen")
 
     def _tarjeta(self, r: Resumen) -> ft.Control:
-        lineas = sorted((x for x in r.lineas if x.gastado), key=lambda x: -x.gastado)
+        lineas = gastadas(r)
+        total = sum(x.gastado for x in lineas)
         piezas: list[ft.Control] = [
             ft.Row(
                 [
@@ -72,7 +73,7 @@ class Cierre:
                         size=14,
                     )
                 )
-        piezas += [self._linea(x, r.gastos) for x in lineas]
+        piezas += [self._linea(x, total) for x in lineas]
         piezas.append(texto("cash.kalexnolasco.com", size=12, color=C.gris, text_align=ft.TextAlign.CENTER))
         return tarjeta(ft.Column(piezas, spacing=12, tight=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH))
 
