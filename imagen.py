@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from cuentas import BIEN, CERCA, PASADO, Resumen
 from dinero import euros
+from idioma import di
 from textos_cierre import dicho, filas
 from theme import C
 
@@ -88,7 +89,9 @@ def cierre(r: Resumen, *, con_cantidades: bool = True) -> bytes:
     y = alto_cab + 50
     if con_cantidades:
         w = (der - MARGEN - 2 * 24) / 3
-        for i, (nombre, cents) in enumerate((("Entró", r.ingresos), ("Salió", r.gastos), ("Guardado", r.ahorro))):
+        for i, (nombre, cents) in enumerate(
+            ((di("Entró"), r.ingresos), (di("Salió"), r.gastos), (di("Guardado"), r.ahorro))
+        ):
             x = MARGEN + i * (w + 24)
             d.rounded_rectangle((x, y, x + w, y + 128), 22, fill=C.blanco, outline=C.tinta, width=5)
             d.text((x + 24, y + 18), nombre, font=chica, fill=C.tinta2)

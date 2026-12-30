@@ -10,6 +10,7 @@ import flet as ft
 import dinero
 from cuentas import resumir
 from datos import Movimiento
+from idioma import di
 from meses import larga
 from pantallas.comun import Opciones, aviso, boton, campo, confirmar, dialogo, dibujo, pildora
 from theme import MARCO, RADIO, C, boton_icono, cifra, texto, titulo
@@ -39,13 +40,15 @@ class Apuntar:
         self._poner_cifra()
         if self.mov:
             cab: ft.Control = titulo(
-                "Corregir devolución" if self.tipo == "devolucion" else "Corregir", size=24, expand=True
+                di("Corregir devolución") if self.tipo == "devolucion" else di("Corregir"), size=24, expand=True
             )
         else:
-            cab = ft.Container(Opciones(TIPOS, self.tipo, self._cambiar_tipo).fila, expand=True)
-        arriba: list[ft.Control] = [boton_icono(ft.Icons.CLOSE, lambda _: self.app.atras(), ayuda="Cerrar"), cab]
+            cab = ft.Container(
+                Opciones([(k, di(n)) for k, n in TIPOS], self.tipo, self._cambiar_tipo).fila, expand=True
+            )
+        arriba: list[ft.Control] = [boton_icono(ft.Icons.CLOSE, lambda _: self.app.atras(), ayuda=di("Cerrar")), cab]
         if self.mov:
-            arriba.append(boton_icono(ft.Icons.DELETE_OUTLINE, self._borrar, ayuda="Borrar"))
+            arriba.append(boton_icono(ft.Icons.DELETE_OUTLINE, self._borrar, ayuda=di("Borrar")))
         detalles = ft.Row(
             [
                 pildora(larga(self.fecha, self.app.hoy()), False, self._pedir_fecha, icono=ft.Icons.EVENT),
@@ -57,9 +60,9 @@ class Apuntar:
         girado = (self.app.page.width or 0) > (self.app.page.height or 1)
         abajo: list[ft.Control] = [self._teclado(38 if girado else 50)]
         if self.mov:
-            abajo.insert(0, boton("Guardar", lambda _: self._guardar()))
+            abajo.insert(0, boton(di("Guardar"), lambda _: self._guardar()))
         elif self.tipo == "ingreso":
-            abajo.insert(0, boton("Apuntar ingreso", lambda _: self._guardar()))
+            abajo.insert(0, boton(di("Apuntar ingreso"), lambda _: self._guardar()))
         if girado:  # tumbado no cabe uno encima del otro: el teclado, a un lado
             return ft.Row(
                 [
@@ -98,14 +101,14 @@ class Apuntar:
         return f"{int(entero):,}".replace(",", ".") + coma + deci
 
     def _nota_corta(self) -> str:
-        return "Nota" if not self.nota else (self.nota if len(self.nota) <= 16 else self.nota[:15] + "…")
+        return di("Nota") if not self.nota else (self.nota if len(self.nota) <= 16 else self.nota[:15] + "…")
 
     def _categorias(self) -> ft.Control:
         if self.tipo == "ingreso":
             return ft.Column(
                 [
                     texto(
-                        "¿Lo cobras todos los meses? Ponlo en Ajustes, en «Fijos», y se apunta solo.",
+                        di("¿Lo cobras todos los meses? Ponlo en Ajustes, en «Fijos», y se apunta solo."),
                         color=C.tinta2,
                         text_align=ft.TextAlign.CENTER,
                     )
@@ -147,7 +150,7 @@ class Apuntar:
         celdas.append(
             ft.Container(
                 ft.Column(
-                    [ft.Icon(ft.Icons.ADD, size=26, color=C.tinta), texto("Nueva", size=12)],
+                    [ft.Icon(ft.Icons.ADD, size=26, color=C.tinta), texto(di("Nueva"), size=12)],
                     spacing=4,
                     alignment=ft.MainAxisAlignment.CENTER,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -172,7 +175,7 @@ class Apuntar:
                 border_radius=RADIO,
                 alignment=ft.alignment.center,
                 on_click=lambda _, t=t: self._teclear(t),
-                tooltip="Borrar cifra" if t == "⌫" else None,
+                tooltip=di("Borrar cifra") if t == "⌫" else None,
                 ink=True,
             )
 
@@ -207,7 +210,7 @@ class Apuntar:
     def _guardar(self) -> bool:
         cents = dinero.leer(self.escrito)
         if not cents:
-            aviso(self.app.page, "Primero, la cantidad.", tipo="info")
+            aviso(self.app.page, di("Primero, la cantidad."), tipo="info")
             return False
         datos = self.app.datos
         cat = None if self.tipo == "ingreso" else self.cat
@@ -216,7 +219,7 @@ class Apuntar:
         if self.mov:
             datos.corregir(self.mov.id, cents, self.fecha, cat, self.nota)
             self.app.volver_de_apuntar(self.fecha)
-            aviso(self.app.page, "Corregido.")
+            aviso(self.app.page, di("Corregido."))
             return True
         mid = datos.apuntar(
             "ingreso" if self.tipo == "ingreso" else "gasto", cents, self.fecha, categoria_id=cat, nota=self.nota
@@ -234,24 +237,24 @@ class Apuntar:
     def _dicho(self, cents: int, cat: int | None) -> str:
         """«12,50 € en Compra. Quedan 15 €.»"""
         if cat is None:
-            return f"Ingreso de {dinero.euros(cents, corto=True)} apuntado."
+            return di("Ingreso de {x} apuntado.", x=dinero.euros(cents, corto=True))
         r = resumir(self.app.datos, self.app.datos.mes(self.fecha), self.app.hoy())
         x = next(x for x in r.lineas if x.categoria.id == cat)
         cuanto = dinero.euros(abs(cents), corto=True)
-        base = f"{cuanto} en {x.categoria.nombre}." if cents > 0 else f"{cuanto} de vuelta en {x.categoria.nombre}."
+        base = di("{x} en {cat}." if cents > 0 else "{x} de vuelta en {cat}.", x=cuanto, cat=x.categoria.nombre)
         if x.queda is None:
             return base
         if x.queda < 0:
-            return f"{base} Te pasas {dinero.euros(-x.queda, corto=True)}."
-        return f"{base} Quedan {dinero.euros(x.queda, corto=True)}."
+            return base + " " + di("Te pasas {x}.", x=dinero.euros(-x.queda, corto=True))
+        return base + " " + di("Quedan {x}.", x=dinero.euros(x.queda, corto=True))
 
     def _borrar(self, _=None):
         def si():
             self.app.datos.borrar(self.mov.id)
             self.app.volver_de_apuntar(None)
-            aviso(self.app.page, "Borrado.")
+            aviso(self.app.page, di("Borrado."))
 
-        confirmar(self.app.page, "¿Borrar este apunte?", "No se puede deshacer.", "Borrar", si)
+        confirmar(self.app.page, di("¿Borrar este apunte?"), di("No se puede deshacer."), di("Borrar"), si)
 
     def _pedir_fecha(self, _=None):
         hoy = self.app.hoy()
@@ -267,18 +270,18 @@ class Apuntar:
                 first_date=datetime(hoy.year - 5, 1, 1),
                 # Lo que aún no ha pasado va en «Fijos», no aquí.
                 last_date=datetime(hoy.year, hoy.month, hoy.day),
-                help_text="¿Qué día fue?",
-                cancel_text="Cancelar",
-                confirm_text="Aceptar",
+                help_text=di("¿Qué día fue?"),
+                cancel_text=di("Cancelar"),
+                confirm_text=di("Aceptar"),
                 on_change=cambiar,
             )
         )
 
     def _pedir_nota(self, _=None):
-        c = campo("Nota", self.nota, max_length=80, autofocus=True)
+        c = campo(di("Nota"), self.nota, max_length=80, autofocus=True)
 
         def si():
             self.nota = (c.value or "").strip()
             self.app.refrescar()
 
-        dialogo(self.app.page, "¿Qué fue?", c, "Poner", si)
+        dialogo(self.app.page, di("¿Qué fue?"), c, di("Poner"), si)

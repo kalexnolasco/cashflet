@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.3.0 (2026-12-30)
+
+- **En español y en inglés.** Se elige en la primera pantalla y se cambia en Ajustes, en «Idioma · Language». Tus
+  categorías y notas se quedan como las escribiste.
+
 ## 1.2.0 (2026-12-21)
 
 - «La web», en Ajustes, abría una página que no era la de la app.

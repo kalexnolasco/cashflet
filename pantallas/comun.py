@@ -13,6 +13,7 @@ import flet as ft
 import dinero
 from cuentas import BIEN, CERCA, PASADO
 from iconos import ICONOS, OTRO
+from idioma import di
 from theme import MARCO, RADIO, C, boton, boton_icono, texto, titulo
 
 #: Color de la barra según cómo va.
@@ -34,7 +35,7 @@ def aviso(page: ft.Page, mensaje: str, *, tipo: str = "ok", deshacer: Callable |
         behavior=ft.SnackBarBehavior.FLOATING,
         margin=ft.margin.only(left=16, right=16, bottom=88),  # por encima de la barra de abajo
         shape=ft.RoundedRectangleBorder(radius=RADIO),
-        action="Deshacer" if deshacer else None,
+        action=di("Deshacer") if deshacer else None,
         action_color=C.amarillo,
         on_action=(lambda _: deshacer()) if deshacer else None,
     )
@@ -73,7 +74,7 @@ def dialogo(
     acciones: list[ft.Control] = [
         ft.Row(
             [
-                boton("Cancelar", lambda _: page.close(dlg), tipo="hueco", expand=True, alto=48),
+                boton(di("Cancelar"), lambda _: page.close(dlg), tipo="hueco", expand=True, alto=48),
                 boton(si, aceptar, tipo="peligro" if peligro else "verde", expand=True, alto=48),
             ],
             spacing=10,
@@ -85,7 +86,7 @@ def dialogo(
     if borrar:
         acciones.append(
             ft.Container(
-                texto("Quitar", color=C.rojo, size=15),
+                texto(di("Quitar"), color=C.rojo, size=15),
                 on_click=fuera,
                 alignment=ft.alignment.center,
                 height=48,
@@ -153,7 +154,7 @@ def campo_euros(etiqueta: str, cents: int | None = None, *, coma: bool = True, *
             height=48,
             alignment=ft.alignment.center,
             on_click=poner_coma,
-            tooltip="Poner la coma",
+            tooltip=di("Poner la coma"),
         )
     return c
 
@@ -167,11 +168,11 @@ def error_en(c: ft.TextField, mensaje: str | None) -> None:
 def leer_euros(c: ft.TextField, *, vacio_vale: bool = False) -> tuple[bool, int | None]:
     """(vale, céntimos). Si no vale, lo dice debajo del campo."""
     if not (c.value or "").strip():
-        error_en(c, None if vacio_vale else "Pon una cantidad")
+        error_en(c, None if vacio_vale else di("Pon una cantidad"))
         return vacio_vale, None
     cents = dinero.leer(c.value)
     if cents is None or (cents == 0 and not vacio_vale):
-        error_en(c, "Escríbela así: 12,50")
+        error_en(c, di("Escríbela así: 12,50"))
         return False, None
     error_en(c, None)
     return True, cents
@@ -179,7 +180,7 @@ def leer_euros(c: ft.TextField, *, vacio_vale: bool = False) -> tuple[bool, int 
 
 def leer_nombre(c: ft.TextField) -> str | None:
     n = " ".join((c.value or "").split())[:40]
-    error_en(c, None if n else "Ponle un nombre")
+    error_en(c, None if n else di("Ponle un nombre"))
     return n or None
 
 
@@ -216,7 +217,7 @@ class ElegirIcono:
                 border_radius=10,
                 alignment=ft.alignment.center,
                 on_click=lambda _, k=k: self._elegir(k),
-                tooltip=nombre,
+                tooltip=di(nombre),
             )
             for k, (simbolo, fondo, nombre) in ICONOS.items()
         ]
@@ -267,7 +268,7 @@ def pildora(t: str, activa: bool, al_tocar=None, *, icono: str | None = None) ->
 def cabecera(t: str, atras: Callable | None = None, derecha: ft.Control | None = None) -> ft.Control:
     fila: list[ft.Control] = []
     if atras:
-        fila.append(boton_icono(ft.Icons.ARROW_BACK, lambda _: atras(), ayuda="Volver"))
+        fila.append(boton_icono(ft.Icons.ARROW_BACK, lambda _: atras(), ayuda=di("Volver")))
     fila.append(ft.Container(titulo(t, size=28), expand=True))
     if derecha:
         fila.append(derecha)
@@ -281,7 +282,7 @@ def paso_mes(app) -> ft.Control:
     anio = f" {m.anio}" if m.anio != app.hoy().year else ""
     return ft.Row(
         [
-            boton_icono(ft.Icons.CHEVRON_LEFT, lambda _: app.mover_mes(-1), ayuda="Mes anterior"),
+            boton_icono(ft.Icons.CHEVRON_LEFT, lambda _: app.mover_mes(-1), ayuda=di("Mes anterior")),
             ft.Column(
                 [titulo((m.nombre + anio).capitalize(), size=22), *sub],
                 spacing=0,
@@ -289,7 +290,7 @@ def paso_mes(app) -> ft.Control:
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             boton_icono(
-                ft.Icons.CHEVRON_RIGHT, lambda _: app.mover_mes(1), ayuda="Mes siguiente", apagado=app.en_mes_actual
+                ft.Icons.CHEVRON_RIGHT, lambda _: app.mover_mes(1), ayuda=di("Mes siguiente"), apagado=app.en_mes_actual
             ),
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -341,8 +342,8 @@ def dejar(nombre: str, crudo: bytes) -> Path | None:
 def escribir(page: ft.Page, nombre: str, crudo: bytes, que: str) -> None:
     donde = dejar(nombre, crudo)
     if donde is None:
-        aviso(page, f"No se pudo guardar {que}.", tipo="error")
+        aviso(page, di("No se pudo guardar {que}.", que=que), tipo="error")
     elif donde.parent.name.startswith("Download"):
-        aviso(page, f"En Descargas: {nombre}")
+        aviso(page, di("En Descargas: {nombre}", nombre=nombre))
     else:
-        aviso(page, f"Solo se pudo guardar dentro de la app: {donde}", tipo="error")
+        aviso(page, di("Solo se pudo guardar dentro de la app: {donde}", donde=donde), tipo="error")

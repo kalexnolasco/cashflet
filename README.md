@@ -20,6 +20,8 @@ Web: [cash.kalexnolasco.com](https://cash.kalexnolasco.com) · Descarga:
 - **Tu mes empieza cuando cobras**, si quieres.
 - **Copia de seguridad** en un archivo, y todos los apuntes en CSV.
 
+En español y en inglés (*in Spanish and English*): se elige al empezar y se cambia en Ajustes.
+
 No se conecta al banco, no pide cuenta y no tiene anuncios. El APK ni siquiera pide el permiso de internet: la app
 no envía nada. Si tienes activada la copia de seguridad de Android, el móvil puede incluirla en tu cuenta de Google.
 

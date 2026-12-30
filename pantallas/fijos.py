@@ -9,7 +9,8 @@ import flet as ft
 
 from datos import Fijo
 from dinero import euros
-from meses import NOMBRES, mover
+from idioma import di
+from meses import mover, nombre_mes
 from pantallas.comun import (
     Opciones,
     aviso,
@@ -33,8 +34,8 @@ CADA = [(1, "Cada mes"), (2, "2 meses"), (3, "3 meses"), (6, "6 meses"), (12, "U
 def cuando(f: Fijo, hoy: date) -> str:
     """«cada año, en marzo», «cada 2 meses, el próximo en enero»."""
     k = next(k for k in range(12) if f.toca(*mover(hoy.year, hoy.month, k)))
-    mes = NOMBRES[mover(hoy.year, hoy.month, k)[1] - 1]
-    return f"cada año, en {mes}" if f.cada == 12 else f"cada {f.cada} meses, toca en {mes}"
+    mes = nombre_mes(mover(hoy.year, hoy.month, k)[1])
+    return di("cada año, en {mes}", mes=mes) if f.cada == 12 else di("cada {n} meses, toca en {mes}", n=f.cada, mes=mes)
 
 
 class Fijos:
@@ -44,9 +45,9 @@ class Fijos:
     def build(self) -> ft.Control:
         fijos = self.app.datos.fijos()
         piezas: list[ft.Control] = [
-            cabecera("Fijos", self.app.atras),
+            cabecera(di("Fijos"), self.app.atras),
             texto(
-                "Se apuntan solos el día que toca. Los que faltan ya están descontados de lo que te queda.",
+                di("Se apuntan solos el día que toca. Los que faltan ya están descontados de lo que te queda."),
                 color=C.tinta2,
             ),
         ]
@@ -55,17 +56,17 @@ class Fijos:
 
     def botones(self) -> list[ft.Control]:
         return [
-            boton("Añadir un gasto", lambda _: self.formulario("gasto"), icono=ft.Icons.ADD, tipo="hueco"),
-            boton("Añadir un ingreso", lambda _: self.formulario("ingreso"), icono=ft.Icons.ADD, tipo="hueco"),
+            boton(di("Añadir un gasto"), lambda _: self.formulario("gasto"), icono=ft.Icons.ADD, tipo="hueco"),
+            boton(di("Añadir un ingreso"), lambda _: self.formulario("ingreso"), icono=ft.Icons.ADD, tipo="hueco"),
         ]
 
     def lista(self, fijos: list[Fijo]) -> list[ft.Control]:
         out: list[ft.Control] = []
-        for tipo, nombre in (("ingreso", "Entra"), ("gasto", "Sale")):
+        for tipo, nombre in (("ingreso", di("Entra")), ("gasto", di("Sale"))):
             suyos = [f for f in fijos if f.tipo == tipo]
             if suyos:
                 # Lo de cada año o cada dos meses, repartido.
-                total = euros(sum(f.cents // f.cada for f in suyos), corto=True) + " al mes"
+                total = euros(sum(f.cents // f.cada for f in suyos), corto=True) + di(" al mes")
                 out.append(ft.Row([titulo(nombre, size=18, expand=True), cifra(total, size=14)]))
                 out += [self._fila(f) for f in suyos]
         return out
@@ -73,7 +74,7 @@ class Fijos:
     def _fila(self, f: Fijo) -> ft.Control:
         c = self.app.datos.categoria(f.categoria_id)
         sub = " · ".join(
-            [f"Día {f.dia}", *([cuando(f, self.app.hoy())] if f.cada > 1 else []), *([c.nombre] if c else [])]
+            [di("Día {n}", n=f.dia), *([cuando(f, self.app.hoy())] if f.cada > 1 else []), *([c.nombre] if c else [])]
         )
         return tarjeta(
             ft.Row(
@@ -101,11 +102,11 @@ class Fijos:
         cats = d.categorias()
         gasto = tipo == "gasto"
         if gasto and not cats:
-            aviso(self.app.page, "Antes crea una categoría.", tipo="info")
+            aviso(self.app.page, di("Antes crea una categoría."), tipo="info")
             return
-        nombre = campo("Nombre", f.nombre if f else ("" if gasto else "Sueldo"), max_length=40)
-        cuanto = campo_euros("Cantidad", f.cents if f else None)
-        dia = campo("Día del mes", str(f.dia) if f else "1", numero=True, max_length=2)
+        nombre = campo(di("Nombre"), f.nombre if f else ("" if gasto else di("Sueldo")), max_length=40)
+        cuanto = campo_euros(di("Cantidad"), f.cents if f else None)
+        dia = campo(di("Día del mes"), str(f.dia) if f else "1", numero=True, max_length=2)
         cat = Opciones([(c.id, c.nombre) for c in cats], f.categoria_id if f else (cats[0].id if cats else None))
 
         proxima = ft.Container(visible=False)
@@ -119,17 +120,17 @@ class Fijos:
                 ops = []
                 for k in range(cada):
                     a, m = mover(h.year, h.month, k)
-                    ops.append(((a * 12 + m - 1) % cada, NOMBRES[m - 1].capitalize()))
+                    ops.append(((a * 12 + m - 1) % cada, nombre_mes(m).capitalize()))
                 actual = f.fase % cada if f and f.cada == cada else ops[0][0]
                 meses_op[0] = Opciones(ops, actual)
                 proxima.content = ft.Column(
-                    [texto("¿Qué mes toca?", size=14, color=C.gris), meses_op[0].fila], spacing=8, tight=True
+                    [texto(di("¿Qué mes toca?"), size=14, color=C.gris), meses_op[0].fila], spacing=8, tight=True
                 )
                 proxima.visible = True
             with contextlib.suppress(Exception):
                 proxima.update()
 
-        cada = Opciones(CADA, f.cada if f else 1, pintar_proxima)
+        cada = Opciones([(n, di(que)) for n, que in CADA], f.cada if f else 1, pintar_proxima)
         pintar_proxima(cada.valor)
 
         def si():
@@ -137,7 +138,7 @@ class Fijos:
             vale, cents = leer_euros(cuanto)
             v = (dia.value or "").strip()
             bien = v.isdigit() and 1 <= int(v) <= 31
-            error_en(dia, None if bien else "Del 1 al 31")
+            error_en(dia, None if bien else di("Del 1 al 31"))
             if not (n and vale and bien):
                 return False
             hoy = self.app.hoy()
@@ -157,7 +158,7 @@ class Fijos:
 
         def borrar():
             confirmar(
-                self.app.page, f"¿Quitar {f.nombre}?", "Deja de apuntarse. Lo que ya se apuntó se queda.", "Quitar",
+                self.app.page, di("¿Quitar {que}?", que=f.nombre), di("Deja de apuntarse. Lo que ya se apuntó se queda."), di("Quitar"),
                 lambda: (d.quitar_fijo(f.id), self.app.refrescar()),
             )  # fmt: skip
 
@@ -165,16 +166,19 @@ class Fijos:
             nombre,
             cuanto,
             dia,
-            texto("¿Cada cuánto?", size=14, color=C.gris),
+            texto(di("¿Cada cuánto?"), size=14, color=C.gris),
             cada.fila,
             proxima,
         ]
         if gasto:
-            cuerpo += [texto("Categoría", size=14, color=C.gris), cat.fila]
+            cuerpo += [texto(di("Categoría"), size=14, color=C.gris), cat.fila]
         if f:
-            cuerpo.append(texto("Lo que ya está apuntado no cambia.", size=13, color=C.gris))
-        cabeza = ("Cambiar" if f else "Nuevo") + (" gasto fijo" if gasto else " ingreso fijo")
+            cuerpo.append(texto(di("Lo que ya está apuntado no cambia."), size=13, color=C.gris))
+        if gasto:
+            cabeza = di("Cambiar gasto fijo") if f else di("Nuevo gasto fijo")
+        else:
+            cabeza = di("Cambiar ingreso fijo") if f else di("Nuevo ingreso fijo")
         dialogo(
-            self.app.page, cabeza, ft.Column(cuerpo, spacing=12, tight=True, scroll=ft.ScrollMode.AUTO), "Guardar", si,
+            self.app.page, cabeza, ft.Column(cuerpo, spacing=12, tight=True, scroll=ft.ScrollMode.AUTO), di("Guardar"), si,
             borrar=borrar if f else None,
         )  # fmt: skip

@@ -9,6 +9,7 @@ import flet as ft
 from cuentas import ahorro_pendiente, aportado_en
 from datos import Meta
 from dinero import euros
+from idioma import di
 from pantallas.comun import (
     ElegirIcono,
     aviso,
@@ -35,36 +36,41 @@ class Metas:
     def build(self) -> ft.Control:
         metas = self.app.datos.metas()
         nueva = boton(
-            "Nueva meta", lambda _: self._formulario(None), icono=ft.Icons.ADD, tipo="hueco" if metas else "verde"
+            di("Nueva meta"), lambda _: self._formulario(None), icono=ft.Icons.ADD, tipo="hueco" if metas else "verde"
         )
         if not metas:
             return hoja(
-                cabecera("Metas"),
-                vacio("viaje", "¿Para qué ahorras?", "Un viaje, un móvil, un colchón. Pon cuánto quieres guardar al mes y se aparta solo de lo que puedes gastar.", nueva),
+                cabecera(di("Metas")),
+                vacio("viaje", di("¿Para qué ahorras?"), di("Un viaje, un móvil, un colchón. Pon cuánto quieres guardar al mes y se aparta solo de lo que puedes gastar."), nueva),
             )  # fmt: skip
         dado = aportado_en(self.app.datos, self.app.datos.mes(self.app.hoy()))
-        return hoja(cabecera("Metas"), *[self._meta(m, dado) for m in metas], nueva)
+        return hoja(cabecera(di("Metas")), *[self._meta(m, dado) for m in metas], nueva)
 
     def _meta(self, m: Meta, dado: dict[int, int]) -> ft.Control:
         toca = ahorro_pendiente([m], dado)
         if not m.falta:
-            pie = "¡Conseguido!"
+            pie = di("¡Conseguido!")
         elif m.mensual:
             n = math.ceil(m.falta / m.mensual)
-            pie = f"Faltan {euros(m.falta, corto=True)}: {n} {'mes' if n == 1 else 'meses'} a {euros(m.mensual, corto=True)}."
+            pie = di(
+                "Faltan {x}: 1 mes a {y}." if n == 1 else "Faltan {x}: {n} meses a {y}.",
+                x=euros(m.falta, corto=True), n=n, y=euros(m.mensual, corto=True),
+            )  # fmt: skip
         else:
-            pie = f"Faltan {euros(m.falta, corto=True)}."
+            pie = di("Faltan {x}.", x=euros(m.falta, corto=True))
         botones: list[ft.Control] = []
         if toca:
             botones.append(
-                boton(f"Guardar {euros(toca, corto=True)}", lambda _: self._mover(m, toca), expand=True, alto=46)
+                boton(
+                    di("Guardar {x}", x=euros(toca, corto=True)), lambda _: self._mover(m, toca), expand=True, alto=46
+                )
             )
         elif m.falta:
-            botones.append(boton("Guardar", lambda _: self._pedir(m, 1), expand=True, alto=46, tipo="hueco"))
+            botones.append(boton(di("Guardar"), lambda _: self._pedir(m, 1), expand=True, alto=46, tipo="hueco"))
         if toca:
-            botones.append(boton_icono(ft.Icons.EDIT, lambda _: self._pedir(m, 1), ayuda="Guardar otra cantidad"))
+            botones.append(boton_icono(ft.Icons.EDIT, lambda _: self._pedir(m, 1), ayuda=di("Guardar otra cantidad")))
         if m.guardado > 0:
-            botones.append(boton_icono(ft.Icons.REMOVE, lambda _: self._pedir(m, -1), ayuda="Sacar dinero"))
+            botones.append(boton_icono(ft.Icons.REMOVE, lambda _: self._pedir(m, -1), ayuda=di("Sacar dinero")))
         return tarjeta(
             ft.Column(
                 [
@@ -77,7 +83,7 @@ class Metas:
                                     ft.Row(
                                         [
                                             cifra(euros(m.guardado, corto=True), size=14),
-                                            texto(f"de {euros(m.objetivo, corto=True)}", size=14, color=C.gris),
+                                            texto(di("de {x}", x=euros(m.objetivo, corto=True)), size=14, color=C.gris),
                                         ],
                                         spacing=6,
                                     ),
@@ -85,7 +91,9 @@ class Metas:
                                 spacing=0,
                                 expand=True,
                             ),
-                            boton_icono(ft.Icons.MORE_HORIZ, lambda _: self._formulario(m), ayuda="Cambiar la meta"),
+                            boton_icono(
+                                ft.Icons.MORE_HORIZ, lambda _: self._formulario(m), ayuda=di("Cambiar la meta")
+                            ),
                         ],
                         spacing=12,
                     ),
@@ -102,34 +110,34 @@ class Metas:
         self.app.datos.apuntar("ahorro", cents, self.app.hoy(), meta_id=m.id)
         self.app.refrescar()
         if cents > 0:
-            aviso(self.app.page, f"{euros(cents, corto=True)} para {m.nombre}.")
+            aviso(self.app.page, di("{x} para {meta}.", x=euros(cents, corto=True), meta=m.nombre))
         else:
-            aviso(self.app.page, f"{euros(-cents, corto=True)} vuelven a estar disponibles.")
+            aviso(self.app.page, di("{x} vuelven a estar disponibles.", x=euros(-cents, corto=True)))
 
     def _pedir(self, m: Meta, signo: int):
-        c = campo_euros("Cantidad", autofocus=True)
+        c = campo_euros(di("Cantidad"), autofocus=True)
 
         def si():
             vale, cents = leer_euros(c)
             if not vale:
                 return False
             if signo < 0 and cents > m.guardado:
-                error_en(c, f"Solo hay {euros(m.guardado)}")
+                error_en(c, di("Solo hay {x}", x=euros(m.guardado)))
                 return False
             self._mover(m, signo * cents)
 
         dialogo(
             self.app.page,
-            "¿Cuánto guardas?" if signo > 0 else "¿Cuánto sacas?",
+            di("¿Cuánto guardas?") if signo > 0 else di("¿Cuánto sacas?"),
             c,
-            "Guardar" if signo > 0 else "Sacar",
+            di("Guardar") if signo > 0 else di("Sacar"),
             si,
         )
 
     def _formulario(self, m: Meta | None):
-        nombre = campo("Nombre", m.nombre if m else "", max_length=40)
-        objetivo = campo_euros("¿Cuánto necesitas?", m.objetivo if m else None)
-        mensual = campo_euros("¿Cuánto al mes? (opcional)", (m.mensual or None) if m else None)
+        nombre = campo(di("Nombre"), m.nombre if m else "", max_length=40)
+        objetivo = campo_euros(di("¿Cuánto necesitas?"), m.objetivo if m else None)
+        mensual = campo_euros(di("¿Cuánto al mes? (opcional)"), (m.mensual or None) if m else None)
         icono = ElegirIcono(m.icono if m else "ahorro")
 
         def si():
@@ -143,12 +151,17 @@ class Metas:
 
         def borrar():
             confirmar(
-                self.app.page, "¿Quitar esta meta?",
-                f"Lo guardado ({euros(m.guardado, corto=True)}) vuelve a estar disponible en los meses en que lo apartaste.",
-                "Quitar", lambda: (self.app.datos.quitar_meta(m.id), self.app.refrescar()),
+                self.app.page, di("¿Quitar esta meta?"),
+                di("Lo guardado ({x}) vuelve a estar disponible en los meses en que lo apartaste.", x=euros(m.guardado, corto=True)),
+                di("Quitar"), lambda: (self.app.datos.quitar_meta(m.id), self.app.refrescar()),
             )  # fmt: skip
 
         cuerpo = ft.Column([nombre, objetivo, mensual, icono.fila], spacing=12, tight=True, scroll=ft.ScrollMode.AUTO)
         dialogo(
-            self.app.page, "Cambiar meta" if m else "Nueva meta", cuerpo, "Guardar", si, borrar=borrar if m else None
+            self.app.page,
+            di("Cambiar meta") if m else di("Nueva meta"),
+            cuerpo,
+            di("Guardar"),
+            si,
+            borrar=borrar if m else None,
         )

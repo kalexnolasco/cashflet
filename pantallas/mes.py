@@ -7,6 +7,7 @@ import flet as ft
 from bote import en_base64
 from cuentas import PASADO, Linea, Resumen, frase, resumir
 from dinero import euros
+from idioma import di
 from meses import corta
 from pantallas.comun import COLOR, boton, dibujo, hoja, paso_mes, vacio
 from theme import C, barra, cifra, tarjeta, texto, titulo
@@ -20,21 +21,23 @@ class Mes:
         r = resumir(self.app.datos, self.app.mes, self.app.hoy())
         piezas: list[ft.Control] = [paso_mes(self.app), self._bote(r)]
         if r.entra <= 0 and self.app.en_mes_actual:
-            piezas.append(boton("Apuntar un ingreso", lambda _: self.app.apuntar(tipo="ingreso"), tipo="hueco"))
+            piezas.append(boton(di("Apuntar un ingreso"), lambda _: self.app.apuntar(tipo="ingreso"), tipo="hueco"))
         if r.pendientes:
             piezas.append(self._pendientes(r))
         con_algo = [x for x in r.lineas if x.gastado or x.tope is not None]
         if con_algo:
-            piezas.append(titulo("En qué se va", size=20))
+            piezas.append(titulo(di("En qué se va"), size=20))
             piezas += [self._linea(x) for x in con_algo]
         elif not r.gastos:
             piezas.append(
-                vacio("compra", "Aún no hay gastos", "Pulsa el + verde, escribe la cantidad y toca la categoría.")
+                vacio(
+                    "compra", di("Aún no hay gastos"), di("Pulsa el + verde, escribe la cantidad y toca la categoría.")
+                )
             )
         if r.gastos or r.ingresos:
             piezas.append(
                 boton(
-                    "Cierre del mes" if r.cerrado else "Resumen del mes",
+                    di("Cierre del mes") if r.cerrado else di("Resumen del mes"),
                     lambda _: self.app.ir("cierre"),
                     icono=ft.Icons.BAR_CHART_ROUNDED,
                     tipo="hueco",
@@ -47,11 +50,11 @@ class Mes:
         mal = r.queda < 0 and not sin
         cuanto = r.gastos if sin else abs(r.queda)
         if sin:
-            etiqueta = "Llevas gastado" if not r.cerrado else "Gastaste"
+            etiqueta = di("Llevas gastado") if not r.cerrado else di("Gastaste")
         elif r.cerrado:
-            etiqueta = "Te pasaste" if mal else "Sobró"
+            etiqueta = di("Te pasaste") if mal else di("Sobró")
         else:
-            etiqueta = "Te has pasado" if mal else "Te queda"
+            etiqueta = di("Te has pasado") if mal else di("Te queda")
         return tarjeta(
             ft.Column(
                 [
@@ -69,7 +72,9 @@ class Mes:
                                     *(
                                         []
                                         if sin
-                                        else [texto(f"de {euros(r.entra, corto=True)}", size=14, color=C.tinta2)]
+                                        else [
+                                            texto(di("de {x}", x=euros(r.entra, corto=True)), size=14, color=C.tinta2)
+                                        ]
                                     ),
                                 ],
                                 spacing=0,
@@ -105,7 +110,11 @@ class Mes:
         ]
         return tarjeta(
             ft.Column(
-                [titulo("Por llegar", size=17), texto("Ya está contado arriba.", size=13, color=C.gris), *filas],
+                [
+                    titulo(di("Por llegar"), size=17),
+                    texto(di("Ya está contado arriba."), size=13, color=C.gris),
+                    *filas,
+                ],
                 spacing=8,
                 tight=True,
             )
@@ -113,13 +122,13 @@ class Mes:
 
     def _linea(self, x: Linea) -> ft.Control:
         if x.tope is None:
-            pie = texto("Sin tope", size=13, color=C.gris)
+            pie = texto(di("Sin tope"), size=13, color=C.gris)
         elif x.queda < 0:
-            pie = texto(f"{euros(-x.queda)} de más", size=14, color=C.rojo)
+            pie = texto(di("{x} de más", x=euros(-x.queda)), size=14, color=C.rojo)
         elif x.queda == 0:
-            pie = texto("Justo en el tope", size=14, color=C.tinta2)
+            pie = texto(di("Justo en el tope"), size=14, color=C.tinta2)
         else:
-            pie = texto(f"Quedan {euros(x.queda)}", size=14, color=C.verde)
+            pie = texto(di("Quedan {x}", x=euros(x.queda)), size=14, color=C.verde)
         hijos: list[ft.Control] = [
             ft.Row(
                 [
@@ -136,7 +145,7 @@ class Mes:
                         [
                             cifra(euros(x.gastado), size=14),
                             *(
-                                [texto(f"de {euros(x.tope, corto=True)}", size=13, color=C.gris)]
+                                [texto(di("de {x}", x=euros(x.tope, corto=True)), size=13, color=C.gris)]
                                 if x.tope is not None
                                 else []
                             ),

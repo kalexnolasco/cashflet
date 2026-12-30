@@ -10,14 +10,26 @@ import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from idioma import actual, di
+
 NOMBRES = (
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 )  # fmt: skip
+NOMBRES_EN = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
 DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+DIAS_EN = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 #: Hasta el 28, para que el día exista en todos los meses.
 INICIO_MAXIMO = 28
+
+
+def nombre_mes(m: int) -> str:
+    """El mes, del 1 al 12, en el idioma de la app."""
+    return (NOMBRES_EN if actual() == "en" else NOMBRES)[m - 1]
 
 
 def dia_en(anio: int, mes: int, dia: int) -> date:
@@ -47,7 +59,7 @@ class Mes:
 
     @property
     def nombre(self) -> str:
-        return NOMBRES[self._nombre[1] - 1]
+        return nombre_mes(self._nombre[1])
 
     @property
     def anio(self) -> int:
@@ -82,14 +94,17 @@ def vecino(m: Mes, n: int) -> Mes:
 
 def corta(d: date) -> str:
     """«21 dic»."""
-    return f"{d.day} {NOMBRES[d.month - 1][:3]}"
+    return f"{d.day} {nombre_mes(d.month)[:3]}"
 
 
 def larga(d: date, hoy: date) -> str:
     """«Hoy», «Ayer» o «lunes 21 de diciembre»."""
     if d == hoy:
-        return "Hoy"
+        return di("Hoy")
     if d == hoy - timedelta(days=1):
-        return "Ayer"
+        return di("Ayer")
+    if actual() == "en":
+        cola = f" {d.year}" if d.year != hoy.year else ""
+        return f"{DIAS_EN[d.weekday()]} {d.day} {nombre_mes(d.month)}{cola}"
     cola = f" de {d.year}" if d.year != hoy.year else ""
     return f"{DIAS[d.weekday()]} {d.day} de {NOMBRES[d.month - 1]}{cola}".capitalize()

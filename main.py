@@ -13,9 +13,11 @@ from datetime import date
 import flet as ft
 
 import flet_reconnect
+import idioma
 import meses
 import turno
 from datos import Datos, Movimiento
+from idioma import di
 from pantallas.ajustes import Ajustes
 from pantallas.apuntar import Apuntar
 from pantallas.bienvenida import Bienvenida
@@ -47,6 +49,7 @@ MADRE = {"categorias": "ajustes", "fijos": "ajustes", "cierre": "mes"}
 class App:
     def __init__(self, page: ft.Page, datos: Datos, hoy=date.today):
         self.page, self.datos, self.hoy = page, datos, hoy
+        self.poner_idioma()
         self.mes: meses.Mes = datos.mes(hoy())
         self._dia = hoy()
         self.volver = "mes"
@@ -70,6 +73,17 @@ class App:
         self.zona = ft.Container(expand=True, padding=ft.padding.only(left=16, right=16, top=10))
         self.barra = ft.Container()
 
+    def poner_idioma(self, cual: str | None = None):
+        """El que se elige o, sin decir cuál, el guardado. Hay que repintar después."""
+        if cual:
+            self.datos.ajustar("idioma", cual)
+        cual = idioma.poner(self.datos.ajuste("idioma", "es"))
+        # Sin esto, el calendario de Flutter saldría en el idioma del móvil. En inglés, el británico: la semana, en lunes.
+        suyo = ft.Locale("en", "GB") if cual == "en" else ft.Locale("es", "ES")
+        self.page.locale_configuration = ft.LocaleConfiguration(
+            supported_locales=[ft.Locale("es", "ES"), ft.Locale("en", "GB")], current_locale=suyo
+        )
+
     # ── navegación ──
     def ir(self, nombre: str):
         self._cambio_de_dia()  # la app puede seguir abierta pasada la medianoche
@@ -88,7 +102,10 @@ class App:
         except Exception as exc:  # una pantalla rota no puede dejar la app en blanco
             flet_reconnect.record("build", f"{self.actual}: {exc!r}")
             self.zona.content = ft.Column(
-                [texto("Algo ha fallado en esta pantalla. Tus datos están a salvo."), texto(repr(exc)[:300], size=12)]
+                [
+                    texto(di("Algo ha fallado en esta pantalla. Tus datos están a salvo.")),
+                    texto(repr(exc)[:300], size=12),
+                ]
             )
         self.barra.visible = self.actual not in ("apuntar", "bienvenida")
         self.barra.content = self._barra() if self.barra.visible else None
@@ -190,7 +207,7 @@ class App:
                 ft.Column(
                     [
                         ft.Icon(icono_si if si else icono, size=24, color=C.verde if si else C.tinta2),
-                        texto(nombre, size=12, color=C.verde if si else C.tinta2),
+                        texto(di(nombre), size=12, color=C.verde if si else C.tinta2),
                     ],
                     spacing=1,
                     alignment=ft.MainAxisAlignment.CENTER,
@@ -213,7 +230,7 @@ class App:
             border_radius=16,
             alignment=ft.alignment.center,
             on_click=lambda _: self.apuntar(),
-            tooltip="Apuntar un gasto",
+            tooltip=di("Apuntar un gasto"),
             ink=True,
         )
         hijos = [pestana(*x) for x in PESTANAS]
@@ -229,10 +246,6 @@ class App:
 def main(page: ft.Page):
     page.title = "CashFlet"
     page.padding = 0
-    # Sin esto, el calendario de Flutter sale en inglés.
-    page.locale_configuration = ft.LocaleConfiguration(
-        supported_locales=[ft.Locale("es", "ES")], current_locale=ft.Locale("es", "ES")
-    )
     page.window.width, page.window.height = 420, 880
     aplicar(page)
     turno.en_fila(page)

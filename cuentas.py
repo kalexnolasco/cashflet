@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from datos import Categoria, Datos, Fijo, Meta
+from idioma import di
 from meses import Mes, vecino
 
 BIEN, CERCA, PASADO = "bien", "cerca", "pasado"
@@ -163,17 +164,17 @@ def frase(r: Resumen) -> str:
     from meses import corta
 
     if r.entra <= 0 and r.cerrado:
-        return "Ese mes no apuntaste ningún ingreso."
+        return di("Ese mes no apuntaste ningún ingreso.")
     if r.entra <= 0:
-        return "Apunta cuánto entra al mes y te digo cuánto puedes gastar."
+        return di("Apunta cuánto entra al mes y te digo cuánto puedes gastar.")
     if r.cerrado:
         if r.queda < 0:
-            return f"Cerraste el mes {euros(-r.queda, corto=True)} por encima."
-        return "Mes cerrado." if r.queda == 0 else f"Te sobraron {euros(r.queda, corto=True)}."
+            return di("Cerraste el mes {x} por encima.", x=euros(-r.queda, corto=True))
+        return di("Mes cerrado.") if r.queda == 0 else di("Te sobraron {x}.", x=euros(r.queda, corto=True))
     if r.queda < 0:
-        return f"Te has pasado {euros(-r.queda, corto=True)}. Toca frenar hasta el {corta(r.mes.fin)}."
+        return di("Te has pasado {x}. Toca frenar hasta el {dia}.", x=euros(-r.queda, corto=True), dia=corta(r.mes.fin))
     if r.al_dia == 0:
-        return f"Queda menos de 1 € al día hasta el {corta(r.mes.fin)}."
+        return di("Queda menos de 1 € al día hasta el {dia}.", dia=corta(r.mes.fin))
     if r.dias == 1:
-        return "Es el último día del mes."
-    return f"Puedes gastar {euros(r.al_dia, corto=True)} al día hasta el {corta(r.mes.fin)}."
+        return di("Es el último día del mes.")
+    return di("Puedes gastar {x} al día hasta el {dia}.", x=euros(r.al_dia, corto=True), dia=corta(r.mes.fin))

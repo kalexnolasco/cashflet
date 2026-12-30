@@ -9,6 +9,7 @@ import flet as ft
 from datos import Movimiento
 from dinero import euros
 from iconos import ICONOS
+from idioma import di
 from meses import larga
 from pantallas.comun import boton, dibujo, hoja, paso_mes, pildora, vacio
 from theme import C, cifra, tarjeta, texto, titulo
@@ -35,7 +36,7 @@ class Gastos:
             piezas.append(
                 ft.Row(
                     [
-                        pildora("Todo", self.cat is None, lambda _: self._filtrar(None)),
+                        pildora(di("Todo"), self.cat is None, lambda _: self._filtrar(None)),
                         *[
                             pildora(
                                 c.nombre,
@@ -54,11 +55,11 @@ class Gastos:
             piezas.append(
                 vacio(
                     "otros",
-                    "Nada apuntado",
-                    "Lo que apuntes este mes sale aquí, día a día."
+                    di("Nada apuntado"),
+                    di("Lo que apuntes este mes sale aquí, día a día.")
                     if self.app.en_mes_actual
-                    else "Ese mes no apuntaste nada.",
-                    boton("Apuntar un gasto", lambda _: self.app.apuntar()) if self.app.en_mes_actual else None,
+                    else di("Ese mes no apuntaste nada."),
+                    boton(di("Apuntar un gasto"), lambda _: self.app.apuntar()) if self.app.en_mes_actual else None,
                 )  # fmt: skip
             )
         for fecha, grupo in groupby(movs, key=lambda m: m.fecha):
@@ -87,22 +88,22 @@ class Gastos:
     def _fila(self, m: Movimiento, cats, metas) -> ft.Control:
         if m.tipo == "gasto":
             c = cats.get(m.categoria_id)
-            nombre, icono = (c.nombre, c.icono) if c else ("Sin categoría", "otros")
+            nombre, icono = (c.nombre, c.icono) if c else (di("Sin categoría"), "otros")
             importe, color = (euros(m.cents), C.tinta) if m.cents > 0 else ("+" + euros(-m.cents), C.verde)
         elif m.tipo == "ingreso":
-            nombre, icono, importe, color = "Ingreso", "deudas", "+" + euros(m.cents), C.verde
+            nombre, icono, importe, color = di("Ingreso"), "deudas", "+" + euros(m.cents), C.verde
         else:
             meta = metas.get(m.meta_id)
-            nombre, icono = (meta.nombre, meta.icono) if meta else ("Meta", "ahorro")
-            nombre = ("Guardado: " if m.cents > 0 else "Sacado de ") + nombre
+            nombre, icono = (meta.nombre, meta.icono) if meta else (di("Meta"), "ahorro")
+            nombre = (di("Guardado: ") if m.cents > 0 else di("Sacado de ")) + nombre
             importe, color = euros(abs(m.cents)), C.tinta2
         sub = [
             t
             for t in (
                 m.nota,
-                "Fijo" if m.fijo_id else "",
-                "Devolución" if m.tipo == "gasto" and m.cents < 0 else "",
-                "Agente" if m.id in self._agente else "",
+                di("Fijo") if m.fijo_id else "",
+                di("Devolución") if m.tipo == "gasto" and m.cents < 0 else "",
+                di("Agente") if m.id in self._agente else "",
             )
             if t
         ]

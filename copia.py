@@ -8,6 +8,7 @@ import json
 from datetime import datetime
 
 from datos import TABLAS, Datos
+from idioma import di
 
 FORMATO = 1
 
@@ -29,13 +30,13 @@ def abrir(crudo: bytes) -> dict:
     try:
         d = json.loads(crudo.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise CopiaMala("Ese archivo no es una copia de CashFlet.") from exc
+        raise CopiaMala(di("Ese archivo no es una copia de CashFlet.")) from exc
     if not isinstance(d, dict) or d.get("app") != "cashflet":
-        raise CopiaMala("Ese archivo no es una copia de CashFlet.")
+        raise CopiaMala(di("Ese archivo no es una copia de CashFlet."))
     if not isinstance(d.get("formato"), int) or d["formato"] > FORMATO:
-        raise CopiaMala("La copia es de una versión más nueva. Actualiza la app.")
+        raise CopiaMala(di("La copia es de una versión más nueva. Actualiza la app."))
     if any(not isinstance(d.get(t), list) for t in TABLAS):
-        raise CopiaMala("A la copia le faltan datos.")
+        raise CopiaMala(di("A la copia le faltan datos."))
     return d
 
 
@@ -59,7 +60,7 @@ def restaurar(datos: Datos, d: dict) -> None:
     except CopiaMala:
         raise
     except Exception as exc:
-        raise CopiaMala("La copia está dañada. No se ha cambiado nada.") from exc
+        raise CopiaMala(di("La copia está dañada. No se ha cambiado nada.")) from exc
 
 
 def _celda(t: str) -> str:
@@ -73,14 +74,14 @@ def hoja(datos: Datos) -> bytes:
     metas = {m.id: m.nombre for m in datos.metas()}
     sal = io.StringIO()
     w = csv.writer(sal, delimiter=";", lineterminator="\r\n")
-    w.writerow(["Fecha", "Tipo", "Categoría", "Cantidad", "Nota"])
+    w.writerow([di("Fecha"), di("Tipo"), di("Categoría"), di("Cantidad"), di("Nota")])
     for m in reversed(datos.movimientos()):
         signo = "-" if (m.tipo == "gasto") != (m.cents < 0) else ""
         quien = cats.get(m.categoria_id) or metas.get(m.meta_id) or ""
         w.writerow(
             [
                 m.fecha.isoformat(),
-                m.tipo.capitalize(),
+                di(m.tipo.capitalize()),
                 _celda(quien),
                 f"{signo}{abs(m.cents) // 100},{abs(m.cents) % 100:02d}",
                 _celda(m.nota),

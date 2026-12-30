@@ -10,6 +10,7 @@ import imagen
 from bote import en_base64
 from cuentas import Linea, Resumen, comparar, resumir
 from dinero import euros
+from idioma import di
 from pantallas.comun import COLOR, Opciones, boton, cabecera, dibujo, escribir, hoja
 from textos_cierre import dicho, gastadas
 from theme import C, barra, cifra, tarjeta, texto, titulo
@@ -23,11 +24,13 @@ class Cierre:
     def build(self) -> ft.Control:
         r = resumir(self.app.datos, self.app.mes, self.app.hoy())
         return hoja(
-            cabecera("Cierre" if r.cerrado else "Resumen", self.app.atras),
-            Opciones([(True, "Con cantidades"), (False, "Sin cantidades")], self.ver, self._cambiar).fila,
+            cabecera(di("Cierre") if r.cerrado else di("Resumen"), self.app.atras),
+            Opciones([(True, di("Con cantidades")), (False, di("Sin cantidades"))], self.ver, self._cambiar).fila,
             self._tarjeta(r),
-            boton("Guardar la imagen", lambda _: self._guardar(r), icono=ft.Icons.IMAGE_ROUNDED),
-            texto("Va a Descargas, lista para mandar. Sin cantidades solo salen porcentajes.", size=14, color=C.gris),
+            boton(di("Guardar la imagen"), lambda _: self._guardar(r), icono=ft.Icons.IMAGE_ROUNDED),
+            texto(
+                di("Va a Descargas, lista para mandar. Sin cantidades solo salen porcentajes."), size=14, color=C.gris
+            ),
         )
 
     def _cambiar(self, v: bool):
@@ -38,7 +41,7 @@ class Cierre:
         nombre = (
             f"cashflet-{r.mes.nombre}-{r.mes.anio}{'' if self.ver else '-sin-cantidades'}-{datetime.now():%H%M%S}.png"
         )
-        escribir(self.app.page, nombre, imagen.cierre(r, con_cantidades=self.ver), "la imagen")
+        escribir(self.app.page, nombre, imagen.cierre(r, con_cantidades=self.ver), di("la imagen"))
 
     def _tarjeta(self, r: Resumen) -> ft.Control:
         lineas = gastadas(r)
@@ -61,7 +64,11 @@ class Cierre:
         if self.ver:
             piezas.append(
                 ft.Row(
-                    [self._dato("Entró", r.ingresos), self._dato("Salió", r.gastos), self._dato("Guardado", r.ahorro)],
+                    [
+                        self._dato(di("Entró"), r.ingresos),
+                        self._dato(di("Salió"), r.gastos),
+                        self._dato(di("Guardado"), r.ahorro),
+                    ],
                     spacing=8,
                 )
             )
@@ -69,7 +76,12 @@ class Cierre:
             if dif:
                 piezas.append(
                     texto(
-                        f"Gastaste {euros(abs(dif), corto=True)} {'más' if dif > 0 else 'menos'} que el mes anterior.",
+                        di(
+                            "Gastaste {x} más que el mes anterior."
+                            if dif > 0
+                            else "Gastaste {x} menos que el mes anterior.",
+                            x=euros(abs(dif), corto=True),
+                        ),
                         size=14,
                     )
                 )

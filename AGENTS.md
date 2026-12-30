@@ -3,6 +3,7 @@
 | Fichero | Qué es |
 |---|---|
 | `dinero.py` | Leer y escribir euros, y el teclado de «Apuntar» |
+| `idioma.py` | Español e inglés: `di("texto en español")` y su traducción en `EN` |
 | `meses.py` | El mes de cada uno, que puede empezar del 1 al 28 |
 | `datos.py` | SQLite: categorías, topes, fijos, metas y movimientos |
 | `cuentas.py` | Lo que queda, por día y por categoría |
@@ -29,7 +30,8 @@
 - El móvil manda: el agente deja encargos y el móvil los aplica una sola vez, en la fila de los toques.
 - El id de Android es `com.kalexnolasco.cashflet` y no se cambia: con otro id, la app se instalaría al lado, vacía.
 - Un solo tema, claro. Los colores salen de `theme.C`, con el contraste comprobado en las pruebas.
-- Textos en español sencillo, con frases cortas.
+- Textos en español sencillo, con frases cortas, siempre dentro de `di()` y con su inglés en `idioma.EN`: una prueba falla
+  si falta alguno. Lo que escribe cada uno no se traduce. `sincro.py` y `agente/` van solo en español.
 
 ## Publicar
 

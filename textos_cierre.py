@@ -4,20 +4,25 @@ from __future__ import annotations
 
 from cuentas import BIEN, Linea, Resumen
 from dinero import euros
+from idioma import di
 
 
 def dicho(r: Resumen, con_cantidades: bool) -> str:
     if con_cantidades:
         if r.entra <= 0:
-            return f"Gastaste {euros(r.gastos, corto=True)}"
+            return di("Gastaste {x}", x=euros(r.gastos, corto=True))
         if r.queda < 0:
-            return f"{euros(-r.queda, corto=True)} de más"
-        return f"{'Sobraron' if r.cerrado else 'Quedan'} {euros(r.queda, corto=True)}"
+            return di("{x} de más", x=euros(-r.queda, corto=True))
+        return di("Sobraron {x}" if r.cerrado else "Quedan {x}", x=euros(r.queda, corto=True))
     con_tope = [x for x in r.lineas if x.tope is not None]
     if not con_tope:
-        return "Así se repartió"
+        return di("Así se repartió")
     dentro = sum(x.gastado <= x.tope for x in con_tope)
-    return "Todo dentro del tope" if dentro == len(con_tope) else f"{dentro} de {len(con_tope)} dentro del tope"
+    return (
+        di("Todo dentro del tope")
+        if dentro == len(con_tope)
+        else di("{a} de {b} dentro del tope", a=dentro, b=len(con_tope))
+    )
 
 
 def gastadas(r: Resumen) -> list[Linea]:
@@ -32,5 +37,5 @@ def filas(r: Resumen, caben: int | None = None) -> list[tuple[str, int, float, s
     out = [(x.categoria.nombre, x.gastado, x.gastado / total, x.estado) for x in lineas]
     if caben and len(out) > caben:
         resto = sum(f[1] for f in out[caben - 1 :])
-        out = [*out[: caben - 1], ("Lo demás", resto, resto / total, BIEN)]
+        out = [*out[: caben - 1], (di("Lo demás"), resto, resto / total, BIEN)]
     return out
