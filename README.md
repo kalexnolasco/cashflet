@@ -1,7 +1,7 @@
 # CashFlet
 
 **¿Cuánto te queda este mes?** App de Android para saberlo de un vistazo, y también cuánto puedes gastar al día.
-Web: [cash.kalexnolasco.com](https://cash.kalexnolasco.com) · Descarga:
+Web: [kalexnolasco.github.io/cashflet](https://kalexnolasco.github.io/cashflet/) · Descarga:
 [última versión](https://github.com/kalexnolasco/cashflet/releases/latest)
 
 | Este mes | Apuntar | Metas |
